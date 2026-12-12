@@ -5,3 +5,4 @@ venv/
 .venv/
 captura-*.png
 *.tar.gz
+!assets/remedios/catalogo.db

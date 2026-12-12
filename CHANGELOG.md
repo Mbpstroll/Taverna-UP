@@ -1,5 +1,8 @@
 # Changelog
 
+## v0.2.6 (2026-12-12): correção do catálogo de remédios
+- O arquivo do catálogo de remédios não tinha entrado no pacote da v0.2.5 (o projeto ignorava todo arquivo .db); agora ele vem junto
+
 ## v0.2.5 (2026-12-12): catálogo de remédios na botica
 - Botica com catálogo de remédios offline: cerca de 3.600 remédios de farmácia da lista oficial de preços da CMED/ANVISA (09/12/2026), já dentro do app
 - Autocompletar da botica: primeiro o que você já tem ou já teve, depois o catálogo (com a etiqueta "catálogo"), mostrando o princípio ativo
