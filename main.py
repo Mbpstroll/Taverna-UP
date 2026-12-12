@@ -32,6 +32,7 @@ def abrir_app():
     from taverna.ponte import PonteEstoque, PonteFormato, PonteItens, PonteReceitas
     from taverna.receitas import Receitas
     from taverna.receitas.importar import Importador
+    from taverna.remedios.consulta import Remedios, preencher_principios
 
     QQuickStyle.setStyle("Basic")
     app = QGuiApplication(sys.argv)
@@ -44,12 +45,14 @@ def abrir_app():
 
     banco = Banco()
     catalogo = Catalogo(banco)
-    ponte_estoque = PonteEstoque(Estoque(banco, catalogo))
+    remedios = Remedios()
+    preencher_principios(banco.con, remedios)
+    ponte_estoque = PonteEstoque(Estoque(banco, catalogo, remedios))
     ponte_formato = PonteFormato()
     receitas = Receitas(banco, catalogo)
     importador = Importador(receitas)
     ponte_receitas = PonteReceitas(receitas, importador)
-    ponte_itens = PonteItens(catalogo)
+    ponte_itens = PonteItens(catalogo, remedios)
     # mudou algo no livro (nome, foto, juntar): estoque e receitas se atualizam
     ponte_itens.dadosMudaram.connect(ponte_estoque.dadosMudaram)
     ponte_itens.dadosMudaram.connect(ponte_receitas.dadosMudaram)
@@ -73,6 +76,7 @@ def abrir_app():
     codigo = app.exec()
     del engine
     importador.fechar()
+    remedios.fechar()
     banco.fechar()
     return codigo
 

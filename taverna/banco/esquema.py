@@ -185,12 +185,19 @@ def _v4_lista_central(con):
     """)
 
 
+def _v5_remedios(con):
+    """Catálogo de remédios na botica: princípio ativo no item da lista e apresentação na entrada do estoque."""
+    con.execute("ALTER TABLE catalogo ADD COLUMN principio_ativo TEXT")
+    con.execute("ALTER TABLE itens ADD COLUMN apresentacao TEXT")
+
+
 # (versão, função). Nunca mude uma migração já lançada: crie a próxima.
 MIGRACOES = [
     (1, _v1_sugestoes_iniciais),
     (2, _v2_receitas),
     (3, _v3_fotos_ingredientes),
     (4, _v4_lista_central),
+    (5, _v5_remedios),
 ]
 
 

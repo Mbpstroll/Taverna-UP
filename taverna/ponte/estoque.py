@@ -59,7 +59,7 @@ class PonteEstoque(QObject):
             if validade:
                 date.fromisoformat(validade)
             args = (d.get("nome", ""), d.get("categoria", "Outros"), ler_numero(d.get("quantidade", 1)),
-                    d.get("unidade", "un"), d.get("local", ""), validade or None)
+                    d.get("unidade", "un"), d.get("local", ""), validade or None, d.get("apresentacao") or None)
             item_id = int(d.get("id") or 0)
             if item_id:
                 self.estoque.editar(item_id, *args)

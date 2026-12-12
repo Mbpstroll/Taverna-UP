@@ -89,12 +89,25 @@ Campo {
                     anchors.fill: parent
                     anchors.leftMargin: 10
                     anchors.rightMargin: 10
-                    Text { text: modelData.nome; color: Tema.texto; font.pixelSize: Tema.fonte; Layout.fillWidth: true }
+                    Text { text: modelData.nome; color: Tema.texto; font.pixelSize: Tema.fonte }
+                    // remédio: mostra o princípio ativo; outros itens: categoria e local
                     Text {
-                        text: modelData.categoria + (modelData.local && modelData.local !== campo.local
-                              ? "  ·  " + (itens.locais[modelData.local] || "") : "")
+                        Layout.fillWidth: true
+                        horizontalAlignment: Text.AlignRight
+                        elide: Text.ElideRight
+                        text: modelData.principio ? modelData.principio
+                              : modelData.categoria + (modelData.local && modelData.local !== campo.local
+                                ? "  ·  " + (itens.locais[modelData.local] || "") : "")
                         color: Tema.textoFraco
                         font.pixelSize: Tema.fontePequena
+                    }
+                    Rectangle {
+                        visible: modelData.doCatalogo === true
+                        radius: 8
+                        color: Tema.papelEscuro
+                        implicitWidth: tagCatalogo.implicitWidth + 12
+                        implicitHeight: 18
+                        Text { id: tagCatalogo; anchors.centerIn: parent; text: "catálogo"; color: Tema.textoSuave; font.pixelSize: 11 }
                     }
                 }
                 MouseArea {

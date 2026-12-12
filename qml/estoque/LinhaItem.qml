@@ -70,8 +70,13 @@ Rectangle {
                     Text { id: tagAcabou; anchors.centerIn: parent; text: "acabou"; color: Tema.semTexto; font.pixelSize: 11; font.bold: true }
                 }
             }
+            // remédio: princípio ativo no lugar da categoria e a apresentação no fim
             Text {
-                text: linha.item.categoria + "  ·  " + formato.quantidade(linha.item.quantidade, linha.item.unidade)
+                Layout.fillWidth: true
+                elide: Text.ElideRight
+                text: (linha.item.principio || linha.item.categoria) + "  ·  "
+                      + formato.quantidade(linha.item.quantidade, linha.item.unidade)
+                      + (linha.item.apresentacao ? "  ·  " + linha.item.apresentacao : "")
                 color: Tema.textoSuave
                 font.pixelSize: Tema.fontePequena + 1
             }

@@ -1,5 +1,15 @@
 # Changelog
 
+## v0.2.5 (2026-12-12): catálogo de remédios na botica
+- Botica com catálogo de remédios offline: cerca de 3.600 remédios de farmácia da lista oficial de preços da CMED/ANVISA (09/12/2026), já dentro do app
+- Autocompletar da botica: primeiro o que você já tem ou já teve, depois o catálogo (com a etiqueta "catálogo"), mostrando o princípio ativo
+- Busca pelo princípio ativo: "dipirona" acha Novalgina, Anador, Dorflex... no autocompletar, na lista da botica e no livro de registros
+- Apresentação opcional (500 mg, gotas, caixa com 20...): aparece depois de escolher um remédio do catálogo e fica na linha do item
+- Remédios que já estavam na botica ganham o princípio ativo sozinhos quando o nome bate com o catálogo
+- Fora do catálogo continua igual: dá pra cadastrar qualquer nome à mão
+- Catálogo filtrado antes de entrar no app: sem uso hospitalar, sem o que não foi vendido em 2025, sem preços e sem repetir (ferramentas/catalogo_remedios.py pra atualizar)
+- Banco: migração 5 (princípio ativo no item e apresentação na entrada do estoque)
+
 ## v0.2.4 (2026-12-12): lista central de itens
 - Livro de registros na janela do fundo: todos os itens do app num lugar só
 - Estoque e receitas apontam pro mesmo item: renomear ou trocar a foto muda em todo o app

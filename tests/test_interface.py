@@ -64,6 +64,28 @@ class TestInterface(unittest.TestCase):
         self.assertEqual(self.j.avisos_qml, [])
 
 
+    def test_botica_cadastra_remedio_do_catalogo(self):
+        if not self.j.remedios.disponivel:
+            self.skipTest("catálogo de remédios não gerado")
+        self.j.abrir_estoque("botica")
+        self.j.digitar("novalg")
+        self.j.tecla(Qt.Key_Tab)        # aceita "Novalgina" (vem do catálogo) e vai pra quantidade
+        seletor = self.j.por_nome("seletorApresentacao")
+        modelo = seletor.property("model")
+        modelo = modelo.toVariant() if hasattr(modelo, "toVariant") else modelo
+        self.assertEqual(modelo[0], "Não informar")
+        self.assertGreater(len(modelo), 1)
+        seletor.setProperty("currentIndex", 1)
+        self.j.processar()
+        self.j.digitar("1")
+        self.j.tecla(Qt.Key_Return)
+        nomes = {i["nome"]: i for i in self.j.estoque.itens("botica")}
+        self.assertIn("Novalgina", nomes)
+        self.assertEqual(nomes["Novalgina"]["principio"], "Dipirona Monoidratada")
+        self.assertEqual(nomes["Novalgina"]["apresentacao"], modelo[1])
+        self.j.objeto("ModalEstoque").close()
+        self.assertEqual(self.j.avisos_qml, [])
+
     def test_receitas_abrem_sem_avisos(self):
         for tipo in ("drink", "comida"):
             for modo in ("lista", "importar", "editor"):

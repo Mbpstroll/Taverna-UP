@@ -33,7 +33,7 @@ class Catalogo(Edicao):
     def existe(self, nome):
         return bool(self.achar(nome))
 
-    def resolver(self, nome, nome_original=None, categoria=None, local=None, unidade=None):
+    def resolver(self, nome, nome_original=None, categoria=None, local=None, unidade=None, principio_ativo=None):
         """Acha o item ou cria um novo. Na importação, procura primeiro pelo nome em inglês da API.
         Não faz commit: quem chama decide."""
         nome = limpar(nome)
@@ -44,14 +44,15 @@ class Catalogo(Edicao):
             # completa só o que estiver vazio (o que você ajustou no livro não é sobrescrito)
             self.con.execute(
                 """UPDATE catalogo SET categoria=COALESCE(categoria,?), local=COALESCE(local,?),
-                   unidade=COALESCE(unidade,?), tipo_medida=COALESCE(tipo_medida,?) WHERE id=?""",
-                (categoria, local, unidade, tipo_medida(unidade), item_id),
+                   unidade=COALESCE(unidade,?), tipo_medida=COALESCE(tipo_medida,?),
+                   principio_ativo=COALESCE(principio_ativo,?) WHERE id=?""",
+                (categoria, local, unidade, tipo_medida(unidade), principio_ativo, item_id),
             )
         else:
             item_id = self.con.execute(
-                """INSERT INTO catalogo(nome,chave,categoria,local,unidade,tipo_medida,usos,criado_em,atualizado_em)
-                   VALUES (?,?,?,?,?,?,0,?,?)""",
-                (nome, chave(nome), categoria, local, unidade, tipo_medida(unidade), agora(), agora()),
+                """INSERT INTO catalogo(nome,chave,categoria,local,unidade,tipo_medida,principio_ativo,usos,
+                   criado_em,atualizado_em) VALUES (?,?,?,?,?,?,?,0,?,?)""",
+                (nome, chave(nome), categoria, local, unidade, tipo_medida(unidade), principio_ativo, agora(), agora()),
             ).lastrowid
         if nome_original:
             self.adicionar_nome(item_id, nome_original, "api")
@@ -74,18 +75,25 @@ class Catalogo(Edicao):
     # ---------- autocompletar ----------
     def sugestoes(self, texto, local=None, limite=6):
         """Começa com o texto > alguma palavra começa > contém. Mesmo local e mais usados primeiro.
-        Outros nomes também acham o item (mostrando o nome principal)."""
+        Outros nomes e o princípio ativo também acham o item (mostrando o nome principal)."""
         alvo = chave(texto)
         if not alvo:
             return []
         linhas = self.con.execute(
             """SELECT c.*, c.chave AS achado FROM catalogo c
-               UNION ALL SELECT c.*, n.chave AS achado FROM catalogo_nomes n JOIN catalogo c ON c.id = n.item_id"""
+               UNION ALL SELECT c.*, n.chave AS achado FROM catalogo_nomes n JOIN catalogo c ON c.id = n.item_id
+               UNION ALL SELECT c.*, '~' || c.principio_ativo AS achado FROM catalogo c
+                 WHERE c.principio_ativo IS NOT NULL"""
         ).fetchall()
         melhores = {}
         for r in linhas:
             k = r["achado"]
-            if k.startswith(alvo):
+            if k.startswith("~"):  # princípio ativo: só conta como "contém" (vem depois dos nomes)
+                k = chave(k[1:])
+                if alvo not in k:
+                    continue
+                peso = 2
+            elif k.startswith(alvo):
                 peso = 0
             elif any(p.startswith(alvo) for p in k.split()):
                 peso = 1
@@ -98,7 +106,8 @@ class Catalogo(Edicao):
                 melhores[r["id"]] = (ordem, r)
         escolhidos = sorted(melhores.values(), key=lambda t: t[0])[:limite]
         return [{"id": r["id"], "nome": r["nome"], "categoria": r["categoria"] or "",
-                 "local": r["local"] or "", "unidade": r["unidade"] or "un"} for _, r in escolhidos]
+                 "local": r["local"] or "", "unidade": r["unidade"] or "un",
+                 "principio": r["principio_ativo"] or ""} for _, r in escolhidos]
 
     # ---------- listar e mostrar ----------
     def _em_casa(self, item_id):
@@ -130,7 +139,8 @@ class Catalogo(Edicao):
             locais = (r["locais"] or "").split(",") if r["locais"] else []
             if local and local not in locais and r["local"] != local:
                 continue
-            if alvo and alvo not in r["chave"] and not self._nome_alternativo_tem(r["id"], alvo):
+            if (alvo and alvo not in r["chave"] and alvo not in chave(r["principio_ativo"])
+                    and not self._nome_alternativo_tem(r["id"], alvo)):
                 continue
             itens.append({"id": r["id"], "nome": r["nome"], "foto": fotos.caminho(r["foto"], PASTA_FOTOS),
                           "emCasa": self._em_casa(r["id"]), "receitas": r["receitas"], "semUso": sem_uso})
@@ -155,5 +165,6 @@ class Catalogo(Edicao):
             "id": r["id"], "nome": r["nome"], "foto": fotos.caminho(r["foto"], PASTA_FOTOS),
             "fotoMinha": r["foto_origem"] == "manual", "categoria": r["categoria"] or "", "local": r["local"] or "",
             "unidade": r["unidade"] or "", "tipoMedida": r["tipo_medida"] or "", "outrosNomes": nomes,
+            "principio": r["principio_ativo"] or "",
             "estoque": estoque, "receitas": receitas, "emUso": bool(estoque or receitas),
         }

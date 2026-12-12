@@ -14,6 +14,17 @@ Rectangle {
     property bool mensagemErro: false
     readonly property var categoriasLocal: estoque.categorias(local)
     readonly property var chavesLocais: Object.keys(estoque.locais)
+    // botica: apresentações do remédio no catálogo da CMED (500 mg, gotas...); a primeira opção é "não informar"
+    property var apresentacoes: []
+    readonly property bool mostraApresentacao: local === "botica" && apresentacoes.length > 0
+
+    function atualizarApresentacoes(manter) {
+        if (local !== "botica") { apresentacoes = []; return }
+        let lista = itens.apresentacoes(campoNome.text)
+        if (manter && lista.indexOf(manter) < 0) lista = [manter].concat(lista)
+        apresentacoes = lista.length ? ["Não informar"].concat(lista) : []
+        seletorApresentacao.currentIndex = manter ? Math.max(0, apresentacoes.indexOf(manter)) : 0
+    }
 
     implicitHeight: conteudo.implicitHeight + 28
     radius: Tema.raio
@@ -32,6 +43,7 @@ Rectangle {
         seletorCategoria.currentIndex = 0
         seletorLocal.currentIndex = chavesLocais.indexOf(local)
         campoValidade.definir("")
+        atualizarApresentacoes("")
     }
 
     function editar(item) {
@@ -43,6 +55,7 @@ Rectangle {
         escolherCategoria(item.categoria)
         seletorLocal.currentIndex = chavesLocais.indexOf(item.local)
         campoValidade.definir(item.validade)
+        atualizarApresentacoes(item.apresentacao || "")
         focar()
     }
 
@@ -73,7 +86,8 @@ Rectangle {
             unidade: seletorUnidade.currentText,
             categoria: seletorCategoria.currentText,
             local: chavesLocais[seletorLocal.currentIndex] || local,
-            validade: campoValidade.iso
+            validade: campoValidade.iso,
+            apresentacao: mostraApresentacao && seletorApresentacao.currentIndex > 0 ? seletorApresentacao.currentText : ""
         })
         if (ok) {
             avisar(editandoId ? nome + " atualizado." : nome + " guardado!", false)
@@ -89,6 +103,12 @@ Rectangle {
     }
 
     Timer { id: timerMensagem; interval: 3200; onTriggered: form.mensagem = "" }
+
+    // o nome mudou (digitado ou sugestão escolhida): busca as apresentações desse remédio
+    Connections {
+        target: campoNome
+        function onTextChanged() { if (form.local === "botica") form.atualizarApresentacoes("") }
+    }
 
     Connections {
         target: estoque
@@ -164,6 +184,19 @@ Rectangle {
                 spacing: 3
                 Rotulo { texto: "Categoria" }
                 Seletor { id: seletorCategoria; Layout.preferredWidth: 190; model: form.categoriasLocal }
+            }
+        }
+
+        ColumnLayout {
+            Layout.fillWidth: true
+            spacing: 3
+            visible: form.mostraApresentacao
+            Rotulo { texto: "Apresentação (opcional)" }
+            Seletor {
+                id: seletorApresentacao
+                objectName: "seletorApresentacao"
+                Layout.fillWidth: true
+                model: form.apresentacoes
             }
         }
 

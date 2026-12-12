@@ -16,10 +16,11 @@ def _grupo(status):
 
 
 class Estoque:
-    def __init__(self, banco, catalogo=None):
+    def __init__(self, banco, catalogo=None, remedios=None):
         from ..itens import Catalogo  # import aqui pra evitar ciclo
         self.con = banco.con
         self.catalogo = catalogo or Catalogo(banco)
+        self.remedios = remedios  # catálogo de remédios (opcional): preenche o princípio ativo na botica
 
     # ---------- leitura ----------
     def _linha(self, r):
@@ -30,6 +31,8 @@ class Estoque:
             "nome": r["nome"],
             "categoria": r["categoria"],
             "quantidade": r["quantidade"],
+            "apresentacao": r["apresentacao"] or "",
+            "principio": r["principio"] or "",
             "unidade": r["unidade"],
             "local": r["local"],
             "localNome": LOCAIS.get(r["local"], r["local"]),
@@ -42,7 +45,8 @@ class Estoque:
 
     def itens(self, local=None):
         """Vencidos primeiro, depois validade mais próxima; sem validade por último."""
-        sql = "SELECT i.*, c.nome AS nome FROM itens i JOIN catalogo c ON c.id = i.item_id"
+        sql = ("SELECT i.*, c.nome AS nome, c.principio_ativo AS principio "
+               "FROM itens i JOIN catalogo c ON c.id = i.item_id")
         args = ()
         if local:
             sql += " WHERE i.local = ?"
@@ -60,7 +64,8 @@ class Estoque:
         filtrados = [
             item for item in todos
             if (filtro == "todos" or _grupo(item["status"]) == filtro)
-            and (not termo or termo in sem_acento(item["nome"]) or termo in sem_acento(item["categoria"]))
+            and (not termo or termo in sem_acento(item["nome"]) or termo in sem_acento(item["categoria"])
+                 or termo in sem_acento(item["principio"]))
         ]
         return {"itens": filtrados, "contagem": contagem}
 
@@ -103,25 +108,36 @@ class Estoque:
             raise ValueError("Quantidade inválida.")
         return nome
 
-    def adicionar(self, nome, categoria, quantidade, unidade, local, validade):
+    def _principio(self, nome, local):
+        if local == "botica" and self.remedios is not None:
+            return self.remedios.principio(nome)
+        return None
+
+    def adicionar(self, nome, categoria, quantidade, unidade, local, validade, apresentacao=None):
         nome = self._validar(nome, local, quantidade)
         agora = _agora()
-        item_id = self.catalogo.resolver(nome, categoria=categoria, local=local, unidade=unidade)
+        item_id = self.catalogo.resolver(nome, categoria=categoria, local=local, unidade=unidade,
+                                         principio_ativo=self._principio(nome, local))
         self.catalogo.contar_uso(item_id)
         cur = self.con.execute(
-            "INSERT INTO itens(item_id,categoria,quantidade,unidade,local,validade,criado_em,atualizado_em) VALUES (?,?,?,?,?,?,?,?)",
-            (item_id, categoria or "Outros", float(quantidade), unidade or "un", local, validade or None, agora, agora),
+            """INSERT INTO itens(item_id,categoria,quantidade,unidade,local,validade,apresentacao,criado_em,atualizado_em)
+               VALUES (?,?,?,?,?,?,?,?,?)""",
+            (item_id, categoria or "Outros", float(quantidade), unidade or "un", local, validade or None,
+             (apresentacao or "").strip() or None, agora, agora),
         )
         self.con.commit()
         return cur.lastrowid
 
-    def editar(self, item_id, nome, categoria, quantidade, unidade, local, validade):
+    def editar(self, item_id, nome, categoria, quantidade, unidade, local, validade, apresentacao=None):
         nome = self._validar(nome, local, quantidade)
         # mudar o nome aqui troca o item dessa entrada; renomear o item em todo lugar é no livro de registros
-        catalogo_id = self.catalogo.resolver(nome, categoria=categoria, local=local, unidade=unidade)
+        catalogo_id = self.catalogo.resolver(nome, categoria=categoria, local=local, unidade=unidade,
+                                             principio_ativo=self._principio(nome, local))
         self.con.execute(
-            "UPDATE itens SET item_id=?,categoria=?,quantidade=?,unidade=?,local=?,validade=?,atualizado_em=? WHERE id=?",
-            (catalogo_id, categoria or "Outros", float(quantidade), unidade or "un", local, validade or None, _agora(), item_id),
+            """UPDATE itens SET item_id=?,categoria=?,quantidade=?,unidade=?,local=?,validade=?,apresentacao=?,
+               atualizado_em=? WHERE id=?""",
+            (catalogo_id, categoria or "Outros", float(quantidade), unidade or "un", local, validade or None,
+             (apresentacao or "").strip() or None, _agora(), item_id),
         )
         self.con.commit()
 

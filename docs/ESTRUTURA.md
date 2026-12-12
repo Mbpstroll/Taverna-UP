@@ -15,7 +15,7 @@ Leia isto antes de mexer no código. Serve pra achar o arquivo certo sem abrir o
 | Arquivo | O que faz |
 |---|---|
 | `banco/conexao.py` | Abre o SQLite (`~/.local/share/taverna-up/taverna.db`, ou `TAVERNA_DB`); faz cópia de segurança antes de atualizar o esquema (guarda as 3 últimas) |
-| `banco/esquema.py` | Tabelas e migrações (v4 = lista central) |
+| `banco/esquema.py` | Tabelas e migrações (v4 = lista central, v5 = remédios) |
 | `banco/dados_iniciais.py` | Nomes que já vêm na lista na primeira vez |
 | `itens/nomes.py` | O que conta como "o mesmo item": sem acento, maiúscula e singular/plural; tipo de medida pela unidade |
 | `itens/catalogo.py` | Classe `Catalogo` (lista central): achar sem duplicar, criar, autocompletar, listar com filtros, onde é usado |
@@ -35,16 +35,17 @@ Leia isto antes de mexer no código. Serve pra achar o arquivo certo sem abrir o
 | `ponte/estoque.py` | Exposto pro QML como `estoque` |
 | `ponte/formato.py` | Exposto pro QML como `formato` (datas, prazos, quantidades) |
 | `ponte/receitas.py` | Exposto pro QML como `receitas` (busca e importação em segundo plano) |
-| `ponte/itens.py` | Exposto pro QML como `itens` (livro de registros e autocompletar). Quando muda, avisa estoque e receitas |
+| `ponte/itens.py` | Exposto pro QML como `itens` (livro de registros e autocompletar; na botica junta o catálogo de remédios e dá as apresentações). Quando muda, avisa estoque e receitas |
 | `remedios/cmed.py` | Lê a planilha da CMED (.xlsx ou .csv), acha o cabeçalho e filtra: sem uso hospitalar, sem o que não foi comercializado, sem repetir; guarda nome, princípio ativo, apresentação e tipo |
+| `remedios/consulta.py` | Classe `Remedios`: busca no catálogo (um nome por remédio; nome > palavra > princípio ativo > contém), princípio ativo pelo nome, apresentações; `juntar_sugestoes` (suas primeiro, depois o catálogo) e `preencher_principios` (itens antigos da botica, roda ao abrir o app). Sem o arquivo, tudo volta vazio |
 | `remedios/arquivo.py` | Grava e lê `assets/remedios/catalogo.db` (catálogo só de leitura, separado do banco do Miguel; troca inteiro ao atualizar) |
 | `avisos.py` | Notificação ao ligar o PC (`main.py --avisar`) |
 | `util/texto.py` | `sem_acento` |
 
-### Banco (esquema 4)
-- `catalogo`: a lista central (nome, chave sem acento, foto e de onde veio, padrões, tipo de medida)
+### Banco (esquema 5)
+- `catalogo`: a lista central (nome, chave sem acento, foto e de onde veio, padrões, tipo de medida, princípio ativo dos remédios)
 - `catalogo_nomes`: outros nomes de cada item (nome em inglês da API, nomes antigos)
-- `itens`: entradas do estoque (`item_id`, quantidade, unidade, local, validade)
+- `itens`: entradas do estoque (`item_id`, quantidade, unidade, local, validade, apresentação do remédio)
 - `receitas` + `receita_ingredientes` (`item_id`, quantidade, unidade)
 - Item em uso não pode ser apagado (`ON DELETE RESTRICT`)
 
@@ -54,10 +55,10 @@ Leia isto antes de mexer no código. Serve pra achar o arquivo certo sem abrir o
 | `Main.qml` | Janela, cenário e os modais |
 | `Tema.qml` | Cores, fontes, raios (singleton `Tema`) |
 | `ui/` | Componentes genéricos: Modal, ModalInfo, Botao, Campo, Seletor, Chip, Rotulo, AreaTexto, Foto |
-| `ui/CampoItem.qml` | Nome de item com autocompletar da lista central (estoque e receitas usam o mesmo) |
+| `ui/CampoItem.qml` | Nome de item com autocompletar da lista central (estoque e receitas usam o mesmo); mostra o princípio ativo e a etiqueta "catálogo" nos remédios |
 | `ui/MarcaItem.qml`, `ui/EtiquetaNovo.qml` | Foto do item ou inicial; etiqueta "item novo" |
 | `cenario/` | Imagem + contornos clicáveis (lê `assets/scene/hotspots.json`) |
-| `estoque/` | ModalEstoque, FormularioItem, CampoValidade, AtalhosValidade, BarraFiltros, LinhaItem |
+| `estoque/` | ModalEstoque, FormularioItem (na botica: apresentação opcional), CampoValidade, AtalhosValidade, BarraFiltros, LinhaItem (remédio: princípio ativo e apresentação) |
 | `quadro/` | Quadro de avisos (ModalQuadro, SecaoAviso, LinhaAviso) |
 | `receitas/ModalReceitas.qml` | Livro do barman/cozinheiro; troca entre as 4 telas abaixo |
 | `receitas/PainelLista.qml` + `CartaoReceita.qml` | Busca, categorias, favoritas e os cartões |
@@ -75,6 +76,7 @@ Texto vindo da internet é sempre mostrado com `textFormat: Text.PlainText`.
 ## Outros
 | Pasta | O que tem |
 |---|---|
+| `assets/remedios/catalogo.db` | Catálogo de remédios gerado da lista da CMED (só leitura; troca inteiro ao atualizar) |
 | `assets/scene/` | `taverna.png` e `hotspots.json` (contornos em pixels da imagem, ação de cada objeto, mensagens) |
 | `tests/` | `python3 -m unittest discover -s tests -t .` (o teste de interface pula se não tiver PySide6) |
 | `tests/dados/` + `tests/rede_falsa.py` | Respostas de exemplo das APIs, pra testar a importação sem internet |

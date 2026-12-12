@@ -3,6 +3,7 @@ from PySide6.QtCore import Property, QObject, QUrl, Signal, Slot
 
 from ..estoque.constantes import CATEGORIAS, LOCAIS, UNIDADES
 from ..itens.edicao import TIPOS_MEDIDA
+from ..remedios.consulta import juntar_sugestoes
 
 
 def _url(caminho):
@@ -13,9 +14,10 @@ class PonteItens(QObject):
     dadosMudaram = Signal()
     erro = Signal(str)
 
-    def __init__(self, catalogo, parent=None):
+    def __init__(self, catalogo, remedios=None, parent=None):
         super().__init__(parent)
         self.catalogo = catalogo
+        self.remedios = remedios
 
     def _feito(self):
         self.dadosMudaram.emit()
@@ -52,7 +54,15 @@ class PonteItens(QObject):
     # ---------- leitura ----------
     @Slot(str, str, result="QVariant")
     def sugestoes(self, texto, local):
-        return self.catalogo.sugestoes(texto, local or None)
+        proprias = self.catalogo.sugestoes(texto, local or None)
+        if local == "botica" and self.remedios is not None:
+            return juntar_sugestoes(proprias, self.remedios.buscar(texto))
+        return [dict(s, doCatalogo=False) for s in proprias]
+
+    @Slot(str, result="QVariant")
+    def apresentacoes(self, nome):
+        """Apresentações do remédio no catálogo (500 mg, gotas...). Vazio se não for do catálogo."""
+        return self.remedios.apresentacoes(nome) if self.remedios is not None else []
 
     @Slot(str, result=bool)
     def itemNovo(self, nome):

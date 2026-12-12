@@ -22,6 +22,7 @@ from taverna.itens import Catalogo  # noqa: E402
 from taverna.ponte import PonteEstoque, PonteFormato, PonteItens, PonteReceitas  # noqa: E402
 from taverna.receitas import Receitas  # noqa: E402
 from taverna.receitas.importar import Importador  # noqa: E402
+from taverna.remedios.consulta import Remedios  # noqa: E402
 
 EXEMPLOS = [
     ("Leite", "Laticínios", 2, "L", "geladeira", -1),
@@ -45,7 +46,8 @@ class Janela:
         QQuickStyle.setStyle("Basic")
         self.banco = Banco()
         self.catalogo = Catalogo(self.banco)
-        self.estoque = Estoque(self.banco, self.catalogo)
+        self.remedios = Remedios()
+        self.estoque = Estoque(self.banco, self.catalogo, self.remedios)
         if exemplos:
             for nome, cat, qtd, un, local, dias in EXEMPLOS:
                 val = (date.today() + timedelta(days=dias)).isoformat() if dias is not None else None
@@ -55,7 +57,7 @@ class Janela:
         if exemplos:
             self._receitas_exemplo()
         self.pontes = (PonteEstoque(self.estoque), PonteFormato(), PonteReceitas(self.receitas, self.importador),
-                       PonteItens(self.catalogo))
+                       PonteItens(self.catalogo, self.remedios))
         self.pontes[3].dadosMudaram.connect(self.pontes[0].dadosMudaram)
         self.pontes[3].dadosMudaram.connect(self.pontes[2].dadosMudaram)
         self.avisos_qml = []
@@ -174,4 +176,5 @@ class Janela:
         self.engine = None
         self.processar()
         self.importador.fechar()
+        self.remedios.fechar()
         self.banco.fechar()
