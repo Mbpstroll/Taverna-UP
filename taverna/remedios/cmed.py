@@ -117,7 +117,17 @@ def ler_planilha(caminho):
             raise PlanilhaInvalida("Pra ler .xlsx instale o openpyxl: pip install openpyxl") from e
         livro = openpyxl.load_workbook(caminho, read_only=True, data_only=True)
         try:
-            return [list(l) for l in livro.worksheets[0].iter_rows(values_only=True)]
+            # a CMED põe as explicações numa aba e a tabela em outra: usa a que tem o cabeçalho
+            for aba in livro.worksheets:
+                inicio = [list(l) for _, l in zip(range(60), aba.iter_rows(values_only=True))]
+                try:
+                    achar_cabecalho(inicio)
+                except PlanilhaInvalida:
+                    continue
+                return [list(l) for l in aba.iter_rows(values_only=True)]
+            raise PlanilhaInvalida(
+                "Nenhuma aba tem as colunas SUBSTÂNCIA, PRODUTO e APRESENTAÇÃO. "
+                "Confira se é a lista de preços de medicamentos da CMED.")
         finally:
             livro.close()
     if baixo.endswith(".csv"):

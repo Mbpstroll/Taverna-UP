@@ -87,6 +87,27 @@ class TestArquivos(unittest.TestCase):
         livro.save(caminho)
         self.assertEqual(len(cmed.filtrar(cmed.ler_planilha(caminho))), 3)
 
+    def test_xlsx_com_aba_de_explicacoes_antes(self):
+        """A planilha real da CMED tem a aba 'Cabeçalho' (textos) antes da 'Lista PMC' (dados)."""
+        try:
+            import openpyxl
+        except ImportError:
+            self.skipTest("sem openpyxl")
+        caminho = os.path.join(self.pasta, "cmed2.xlsx")
+        livro = openpyxl.Workbook()
+        livro.active.title = "Cabeçalho"
+        livro.active.append(["Secretaria Executiva - CMED"])
+        livro.active.append(["SUBSTÂNCIA citada num texto, sem as outras colunas"])
+        dados = livro.create_sheet("Lista PMC")
+        for l in PLANILHA[3:]:
+            dados.append(l)
+        livro.save(caminho)
+        self.assertEqual(len(cmed.filtrar(cmed.ler_planilha(caminho))), 3)
+
+    def test_tipo_vazio_com_traco(self):
+        p = PLANILHA[:4] + [linha("X", "REMEDIO", "10 MG", tipo="    -     ")]
+        self.assertEqual(cmed.filtrar(p)[0]["tipo"], "")
+
     def test_xls_antigo_explica_o_que_fazer(self):
         with self.assertRaises(cmed.PlanilhaInvalida) as e:
             cmed.ler_planilha("lista.xls")
