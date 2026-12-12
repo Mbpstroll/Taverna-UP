@@ -1,0 +1,177 @@
+"""Abre o app sem tela (offscreen) com um banco de teste. Usado pelo teste da interface
+e pela captura de telas. Nunca mexe no banco de verdade."""
+import json
+import os
+import sys
+import tempfile
+from datetime import date, timedelta
+
+RAIZ = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+os.environ.setdefault("QT_QPA_PLATFORM", "offscreen")
+os.environ["TAVERNA_DB"] = os.path.join(tempfile.mkdtemp(prefix="taverna-teste-"), "teste.db")
+sys.path.insert(0, RAIZ)
+
+from PySide6.QtCore import QEvent, QMetaObject, QObject, QPointF, Qt, QUrl, Q_ARG  # noqa: E402
+from PySide6.QtGui import QGuiApplication, QKeyEvent, QMouseEvent  # noqa: E402
+from PySide6.QtQml import QQmlApplicationEngine  # noqa: E402
+from PySide6.QtQuickControls2 import QQuickStyle  # noqa: E402
+
+from taverna.banco import Banco  # noqa: E402
+from taverna.estoque import Estoque  # noqa: E402
+from taverna.itens import Catalogo  # noqa: E402
+from taverna.ponte import PonteEstoque, PonteFormato, PonteItens, PonteReceitas  # noqa: E402
+from taverna.receitas import Receitas  # noqa: E402
+from taverna.receitas.importar import Importador  # noqa: E402
+
+EXEMPLOS = [
+    ("Leite", "Laticínios", 2, "L", "geladeira", -1),
+    ("Iogurte natural", "Laticínios", 4, "un", "geladeira", 2),
+    ("Queijo minas", "Laticínios", 300, "g", "geladeira", 9),
+    ("Cerveja", "Bebidas", 6, "lata", "geladeira", 120),
+    ("Ovos", "Outros", 0, "un", "geladeira", 20),
+    ("Arroz", "Grãos e massas", 5, "kg", "despensa", 200),
+    ("Biscoito", "Doces e lanches", 1, "pacote", "despensa", 1),
+    ("Sal", "Temperos", 1, "kg", "despensa", None),
+    ("Dipirona", "Remédios", 2, "cartela", "botica", 400),
+]
+
+
+class Janela:
+    def __init__(self, largura=1280, altura=900, exemplos=True, rede_falsa=True):
+        if rede_falsa:
+            from tests import rede_falsa
+            rede_falsa.instalar()
+        self.app = QGuiApplication.instance() or QGuiApplication(sys.argv)
+        QQuickStyle.setStyle("Basic")
+        self.banco = Banco()
+        self.catalogo = Catalogo(self.banco)
+        self.estoque = Estoque(self.banco, self.catalogo)
+        if exemplos:
+            for nome, cat, qtd, un, local, dias in EXEMPLOS:
+                val = (date.today() + timedelta(days=dias)).isoformat() if dias is not None else None
+                self.estoque.adicionar(nome, cat, qtd, un, local, val)
+        self.receitas = Receitas(self.banco, self.catalogo)
+        self.importador = Importador(self.receitas)
+        if exemplos:
+            self._receitas_exemplo()
+        self.pontes = (PonteEstoque(self.estoque), PonteFormato(), PonteReceitas(self.receitas, self.importador),
+                       PonteItens(self.catalogo))
+        self.pontes[3].dadosMudaram.connect(self.pontes[0].dadosMudaram)
+        self.pontes[3].dadosMudaram.connect(self.pontes[2].dadosMudaram)
+        self.avisos_qml = []
+        self.engine = QQmlApplicationEngine()
+        self.engine.warnings.connect(lambda ws: self.avisos_qml.extend(w.toString() for w in ws))
+        ctx = self.engine.rootContext()
+        ctx.setContextProperty("estoque", self.pontes[0])
+        ctx.setContextProperty("formato", self.pontes[1])
+        ctx.setContextProperty("receitas", self.pontes[2])
+        ctx.setContextProperty("itens", self.pontes[3])
+        with open(os.path.join(RAIZ, "VERSION"), encoding="utf-8") as f:
+            ctx.setContextProperty("versaoApp", f.read().strip())
+        cena = os.path.join(RAIZ, "assets", "scene")
+        with open(os.path.join(cena, "hotspots.json"), encoding="utf-8") as f:
+            ctx.setContextProperty("cenarioDados", json.load(f))
+        ctx.setContextProperty("pastaCenario", QUrl.fromLocalFile(cena + "/"))
+        self.engine.load(QUrl.fromLocalFile(os.path.join(RAIZ, "qml", "Main.qml")))
+        self.raiz = self.engine.rootObjects()[0]
+        self.raiz.setWidth(largura)
+        self.raiz.setHeight(altura)
+        self.processar()
+
+    def _receitas_exemplo(self):
+        from taverna import fotos
+        dados = os.path.join(RAIZ, "tests", "dados")
+        with open(os.path.join(dados, "ingrediente.png"), "rb") as f:
+            self.catalogo.foto_da_api(self.catalogo.resolver("Limão", "Lime"), f.read())
+        f1 = fotos.guardar_arquivo(os.path.join(dados, "foto.jpg"))
+        f2 = fotos.guardar_arquivo(os.path.join(dados, "foto2.png"))
+        self.receitas.salvar({"id": 0, "tipo": "drink", "nome": "Caipirinha", "categoria": "Com álcool", "foto": f1,
+                              "preparo": "1. Corte o limão em gomos e macere com o açúcar.\n2. Complete o copo com gelo.\n3. Adicione a cachaça e mexa.",
+                              "ingredientes": [{"quantidade": "1", "unidade": "un", "nome": "Limão"},
+                                               {"quantidade": "2", "unidade": "colher (sopa)", "nome": "Açúcar"},
+                                               {"quantidade": "60", "unidade": "ml", "nome": "Cachaça"},
+                                               {"quantidade": "", "unidade": "a gosto", "nome": "Gelo"}]})
+        r = self.receitas.salvar({"id": 0, "tipo": "drink", "nome": "Limonada suíça", "categoria": "Sem álcool", "foto": f2,
+                                  "preparo": "", "ingredientes": [{"quantidade": "2", "unidade": "un", "nome": "Limão"},
+                                                                  {"quantidade": "500", "unidade": "ml", "nome": "Água"}]})
+        self.receitas.alternar_favorita(r)
+        self.receitas.salvar({"id": 0, "tipo": "drink", "nome": "Negroni", "categoria": "Com álcool", "preparo": "",
+                              "ingredientes": [{"quantidade": "30", "unidade": "ml", "nome": "Gin"}]})
+
+    # ---------- achar coisas ----------
+    def objeto(self, nome_classe):
+        for o in self.raiz.findChildren(QObject):
+            if o.metaObject().className().startswith(nome_classe):
+                return o
+        raise LookupError(nome_classe)
+
+    def por_nome(self, object_name):
+        return self.raiz.findChild(QObject, object_name)
+
+    # ---------- ações ----------
+    def processar(self, vezes=3):
+        for _ in range(vezes):
+            self.app.processEvents()
+
+    def abrir_estoque(self, local):
+        QMetaObject.invokeMethod(self.objeto("ModalEstoque"), "abrirEm", Q_ARG("QVariant", local), Q_ARG("QVariant", 0))
+        self.processar()
+
+    def abrir_receitas(self, tipo, modo="lista", receita_id=0):
+        m = self.objeto("ModalReceitas")
+        QMetaObject.invokeMethod(m, "abrir", Q_ARG("QVariant", tipo))
+        if modo == "detalhe":
+            QMetaObject.invokeMethod(m, "ver", Q_ARG("QVariant", receita_id))
+        elif modo == "editor":
+            QMetaObject.invokeMethod(m, "editar", Q_ARG("QVariant", receita_id))
+        elif modo == "importar":
+            m.setProperty("modo", "importar")
+        self.processar()
+        return m
+
+    def esperar(self, segundos=0.6):
+        import time
+        fim = time.time() + segundos
+        while time.time() < fim:
+            self.processar(1)
+
+    def esperar_ate(self, condicao, limite=5.0):
+        """Processa eventos até a condição ficar verdadeira (pra coisas em segundo plano)."""
+        import time
+        fim = time.time() + limite
+        while not condicao():
+            if time.time() > fim:
+                raise TimeoutError("demorou demais")
+            self.processar(1)
+            time.sleep(0.01)
+
+    def abrir_quadro(self):
+        self.objeto("ModalQuadro").open()
+        self.processar()
+
+    def tecla(self, key, texto=""):
+        for tipo in (QEvent.KeyPress, QEvent.KeyRelease):
+            QGuiApplication.sendEvent(self.raiz, QKeyEvent(tipo, key, Qt.NoModifier, texto))
+        self.processar(1)
+
+    def digitar(self, texto):
+        for ch in texto:
+            self.tecla(Qt.Key(ord(ch.upper())) if ch.isalnum() else Qt.Key_Space, ch)
+
+    def mover_mouse(self, x, y):
+        p = QPointF(x, y)
+        QGuiApplication.sendEvent(self.raiz, QMouseEvent(QEvent.MouseMove, p, p, Qt.NoButton, Qt.NoButton, Qt.NoModifier))
+        self.processar()
+
+    def capturar(self, caminho):
+        self.processar()
+        self.raiz.grabWindow().save(caminho)
+        return caminho
+
+    def fechar(self):
+        # a tela sai antes das pontes, senão o QML reclama de "null" ao fechar
+        self.raiz = None
+        self.engine = None
+        self.processar()
+        self.importador.fechar()
+        self.banco.fechar()

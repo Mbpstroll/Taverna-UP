@@ -1,0 +1,137 @@
+"""Abre a interface sem janela e confere os fluxos principais. Pula se não tiver PySide6."""
+import unittest
+
+try:
+    from ferramentas.janela import Janela
+    from PySide6.QtCore import Qt
+except ImportError:  # pragma: no cover
+    Janela = None
+
+
+@unittest.skipIf(Janela is None, "PySide6 não instalado")
+class TestInterface(unittest.TestCase):
+    @classmethod
+    def setUpClass(cls):
+        cls.j = Janela()
+
+    @classmethod
+    def tearDownClass(cls):
+        cls.j.fechar()
+
+    def setUp(self):
+        self.j.avisos_qml.clear()
+
+    def test_abre_sem_avisos(self):
+        for local in ("geladeira", "despensa", "botica"):
+            self.j.abrir_estoque(local)
+            self.j.objeto("ModalEstoque").close()
+        self.j.abrir_quadro()
+        self.j.objeto("ModalQuadro").close()
+        self.j.processar()
+        self.assertEqual(self.j.avisos_qml, [])
+
+    def test_estado_do_cenario(self):
+        estados = self.j.raiz.property("estados").toVariant() if hasattr(self.j.raiz.property("estados"), "toVariant") \
+            else self.j.raiz.property("estados")
+        self.assertEqual(estados["geladeira"]["status"], "vencido")
+        self.assertEqual(estados["despensa"]["status"], "vencendo")
+
+    def test_validade_com_barras_automaticas(self):
+        self.j.abrir_estoque("despensa")
+        from PySide6.QtCore import QMetaObject
+        campo = self.j.por_nome("campoValidade")
+        QMetaObject.invokeMethod(campo, "forceActiveFocus")
+        self.j.processar()
+        self.j.digitar("20122026")
+        self.assertEqual(campo.property("text"), "20/12/2026")
+        self.assertEqual(campo.property("iso"), "2026-12-20")
+        self.j.objeto("ModalEstoque").close()
+
+    def test_cadastro_com_sugestao(self):
+        self.j.abrir_estoque("geladeira")
+        self.j.digitar("requ")
+        self.j.tecla(Qt.Key_Tab)        # aceita "Requeijão" e vai pra quantidade
+        self.j.digitar("2")
+        self.j.tecla(Qt.Key_Return)     # guarda
+        nomes = {i["nome"]: i for i in self.j.estoque.itens("geladeira")}
+        self.assertIn("Requeijão", nomes)
+        self.assertEqual(nomes["Requeijão"]["quantidade"], 2)
+        self.assertEqual(nomes["Requeijão"]["categoria"], "Laticínios")
+        lista = self.j.objeto("ModalEstoque").property("dados")
+        lista = lista.toVariant() if hasattr(lista, "toVariant") else lista
+        self.assertEqual(lista["contagem"]["total"], 6)
+        self.j.objeto("ModalEstoque").close()
+        self.assertEqual(self.j.avisos_qml, [])
+
+
+    def test_receitas_abrem_sem_avisos(self):
+        for tipo in ("drink", "comida"):
+            for modo in ("lista", "importar", "editor"):
+                m = self.j.abrir_receitas(tipo, modo)
+                m.close()
+                self.j.processar()
+        m = self.j.abrir_receitas("drink", "detalhe", 1)
+        m.close()
+        self.j.processar()
+        self.assertEqual(self.j.avisos_qml, [])
+
+    def test_importar_pela_tela(self):
+        ponte = self.j.pontes[2]
+        terminou = []
+        ponte.buscaTerminada.connect(lambda lista: terminou.append(lista))
+        m = self.j.abrir_receitas("comida", "importar")
+        ponte.buscarOnline("comida", "arrabiata")
+        self.j.esperar_ate(lambda: terminou)
+        importadas = []
+        ponte.importada.connect(lambda rid: importadas.append(rid))
+        ponte.importar("comida", 0)
+        self.j.esperar_ate(lambda: importadas)
+        rec = self.j.receitas.obter(importadas[0])
+        self.assertEqual(rec["nome"], "Spicy Arrabiata Penne")
+        self.assertEqual(rec["preparo"], "")
+        self.assertEqual(rec["fonteNome"], "TheMealDB")
+        m.close()
+        self.j.processar()
+        self.assertEqual(self.j.avisos_qml, [])
+
+    def test_editar_preparo_pela_tela(self):
+        m = self.j.abrir_receitas("drink", "editor", 3)  # Negroni, sem preparo
+        from PySide6.QtCore import QObject
+        editor = [o for o in m.findChildren(QObject) if o.metaObject().className().startswith("EditorReceita")][0]
+        area = [o for o in editor.findChildren(QObject) if o.metaObject().className().startswith("AreaTexto")][0]
+        area.setProperty("text", "Mexa com gelo e coe.")
+        from PySide6.QtCore import QMetaObject
+        QMetaObject.invokeMethod(editor, "salvar")
+        self.j.processar()
+        self.assertEqual(self.j.receitas.obter(3)["preparo"], "Mexa com gelo e coe.")
+        self.assertEqual(m.property("modo"), "detalhe")
+        m.close()
+
+
+    def test_livro_abre_sem_avisos(self):
+        from PySide6.QtCore import QMetaObject, Q_ARG
+        m = self.j.objeto("ModalLivro")
+        QMetaObject.invokeMethod(m, "abrir")
+        self.j.processar()
+        QMetaObject.invokeMethod(m, "abrirItem", Q_ARG("QVariant", self.j.catalogo.achar("Limão")))
+        self.j.processar()
+        m.setProperty("modo", "juntar")
+        self.j.processar()
+        m.close()
+        self.j.processar()
+        self.assertEqual(self.j.avisos_qml, [])
+
+    def test_renomear_no_livro_atualiza_o_estoque_aberto(self):
+        self.j.abrir_estoque("despensa")
+        item = self.j.catalogo.achar("Arroz")
+        self.assertTrue(self.j.pontes[3].renomear(item, "Arroz agulhinha")["ok"])
+        self.j.processar()
+        dados = self.j.objeto("ModalEstoque").property("dados")
+        dados = dados.toVariant() if hasattr(dados, "toVariant") else dados
+        self.assertIn("Arroz agulhinha", [i["nome"] for i in dados["itens"]])
+        self.j.objeto("ModalEstoque").close()
+        self.assertEqual(self.j.avisos_qml, [])
+
+
+if __name__ == "__main__":
+    unittest.main()

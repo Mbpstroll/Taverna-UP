@@ -1,0 +1,142 @@
+// Uma linha da lista de estoque
+import QtQuick
+import QtQuick.Controls
+import QtQuick.Layouts
+import ".."
+import "../ui"
+
+Rectangle {
+    id: linha
+    property var item
+    property bool destacado: false
+    property bool confirmandoExclusao: false
+    readonly property bool acabou: item && item.quantidade <= 0
+
+    signal editar()
+
+    height: 60
+    radius: 8
+    color: destacado ? "#F3DDB8" : (mouse.containsMouse ? "#FBF2E0" : "#FFF8EA")
+    border.color: destacado ? Tema.madeiraClara : Tema.papelLinha
+    border.width: destacado ? 2 : 1
+    opacity: acabou ? 0.7 : 1
+
+    MouseArea {
+        id: mouse
+        anchors.fill: parent
+        hoverEnabled: true
+        onClicked: linha.editar()
+        cursorShape: Qt.PointingHandCursor
+    }
+
+    Rectangle {
+        width: 6
+        height: parent.height - 12
+        anchors.left: parent.left
+        anchors.leftMargin: 6
+        anchors.verticalCenter: parent.verticalCenter
+        radius: 3
+        color: Tema.corStatus(linha.item.status)
+    }
+
+    RowLayout {
+        anchors.fill: parent
+        anchors.leftMargin: 22
+        anchors.rightMargin: 10
+        spacing: 10
+
+        ColumnLayout {
+            Layout.fillWidth: true
+            spacing: 2
+            Row {
+                spacing: 8
+                Layout.fillWidth: true
+                Text {
+                    id: nomeItem
+                    text: linha.item.nome
+                    color: Tema.texto
+                    font.pixelSize: Tema.fonte + 1
+                    font.bold: true
+                    elide: Text.ElideRight
+                    width: Math.min(implicitWidth, parent.width - (linha.acabou ? 70 : 0))
+                }
+                Rectangle {
+                    anchors.verticalCenter: nomeItem.verticalCenter
+                    visible: linha.acabou
+                    radius: 9
+                    color: Tema.semFundo
+                    width: tagAcabou.implicitWidth + 14
+                    height: 18
+                    Text { id: tagAcabou; anchors.centerIn: parent; text: "acabou"; color: Tema.semTexto; font.pixelSize: 11; font.bold: true }
+                }
+            }
+            Text {
+                text: linha.item.categoria + "  ·  " + formato.quantidade(linha.item.quantidade, linha.item.unidade)
+                color: Tema.textoSuave
+                font.pixelSize: Tema.fontePequena + 1
+            }
+        }
+
+        ColumnLayout {
+            spacing: 2
+            Layout.preferredWidth: 150
+            Layout.alignment: Qt.AlignVCenter
+            Rectangle {
+                Layout.alignment: Qt.AlignRight
+                radius: 11
+                color: Tema.fundoStatus(linha.item.status)
+                implicitWidth: prazo.implicitWidth + 18
+                implicitHeight: 22
+                Text {
+                    id: prazo
+                    anchors.centerIn: parent
+                    text: linha.item.prazo
+                    color: Tema.textoStatus(linha.item.status)
+                    font.pixelSize: Tema.fontePequena
+                    font.bold: true
+                }
+            }
+            Text {
+                Layout.alignment: Qt.AlignRight
+                visible: linha.item.temValidade
+                text: formato.dataBonita(linha.item.validade)
+                color: Tema.textoFraco
+                font.pixelSize: Tema.fontePequena
+            }
+        }
+
+        Item {
+          Layout.preferredWidth: 150
+          Layout.fillHeight: true
+          Row {
+            spacing: 4
+            anchors.right: parent.right
+            anchors.verticalCenter: parent.verticalCenter
+            Botao {
+                texto: "−"; tipo: "suave"; compacto: true; width: 30
+                enabled: linha.item.quantidade > 0
+                onClicked: estoque.mudarQuantidade(linha.item.id, -1)
+                ToolTip.visible: hovered; ToolTip.text: "Usei 1"; ToolTip.delay: 500
+            }
+            Botao {
+                texto: "+"; tipo: "suave"; compacto: true; width: 30
+                onClicked: estoque.mudarQuantidade(linha.item.id, 1)
+                ToolTip.visible: hovered; ToolTip.text: "Mais 1"; ToolTip.delay: 500
+            }
+            Botao {
+                texto: linha.confirmandoExclusao ? "Jogar fora?" : "✕"
+                tipo: linha.confirmandoExclusao ? "perigo" : "fantasma"
+                compacto: true
+                width: linha.confirmandoExclusao ? implicitWidth : 30
+                onClicked: {
+                    if (linha.confirmandoExclusao) estoque.remover(linha.item.id)
+                    else { linha.confirmandoExclusao = true; confirmaTimer.restart() }
+                }
+                ToolTip.visible: hovered && !linha.confirmandoExclusao; ToolTip.text: "Excluir"; ToolTip.delay: 500
+            }
+          }
+        }
+    }
+
+    Timer { id: confirmaTimer; interval: 3000; onTriggered: linha.confirmandoExclusao = false }
+}

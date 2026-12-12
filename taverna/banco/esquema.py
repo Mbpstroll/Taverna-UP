@@ -1,0 +1,216 @@
+"""Tabelas do banco e migrações. Cada versão nova do esquema entra em MIGRACOES."""
+from ..util.texto import sem_acento
+from .dados_iniciais import SUGESTOES_INICIAIS
+
+TABELAS = """
+CREATE TABLE IF NOT EXISTS meta (chave TEXT PRIMARY KEY, valor TEXT);
+CREATE TABLE IF NOT EXISTS itens (
+    id INTEGER PRIMARY KEY AUTOINCREMENT,
+    nome TEXT NOT NULL,
+    categoria TEXT NOT NULL DEFAULT 'Outros',
+    quantidade REAL NOT NULL DEFAULT 1,
+    unidade TEXT NOT NULL DEFAULT 'un',
+    local TEXT NOT NULL CHECK (local IN ('geladeira','despensa','botica')),
+    validade TEXT,
+    criado_em TEXT NOT NULL,
+    atualizado_em TEXT NOT NULL
+);
+CREATE INDEX IF NOT EXISTS idx_itens_local ON itens(local);
+CREATE INDEX IF NOT EXISTS idx_itens_validade ON itens(validade);
+CREATE TABLE IF NOT EXISTS nomes_conhecidos (
+    chave TEXT PRIMARY KEY,
+    nome TEXT NOT NULL,
+    categoria TEXT,
+    local TEXT,
+    unidade TEXT,
+    usos INTEGER NOT NULL DEFAULT 0
+);
+"""
+
+
+def _v1_sugestoes_iniciais(con):
+    for nome, cat, local, un in SUGESTOES_INICIAIS:
+        con.execute(
+            "INSERT OR IGNORE INTO nomes_conhecidos(chave,nome,categoria,local,unidade,usos) VALUES (?,?,?,?,?,0)",
+            (sem_acento(nome), nome, cat, local, un),
+        )
+
+
+def _v2_receitas(con):
+    con.executescript("""
+    CREATE TABLE IF NOT EXISTS receitas (
+        id INTEGER PRIMARY KEY AUTOINCREMENT,
+        tipo TEXT NOT NULL CHECK (tipo IN ('drink','comida')),
+        nome TEXT NOT NULL,
+        categoria TEXT NOT NULL,
+        foto TEXT,
+        preparo TEXT NOT NULL DEFAULT '',
+        favorita INTEGER NOT NULL DEFAULT 0,
+        fonte TEXT NOT NULL DEFAULT 'manual',
+        id_externo TEXT,
+        criado_em TEXT NOT NULL,
+        atualizado_em TEXT NOT NULL
+    );
+    CREATE INDEX IF NOT EXISTS idx_receitas_tipo ON receitas(tipo);
+    CREATE TABLE IF NOT EXISTS receita_ingredientes (
+        id INTEGER PRIMARY KEY AUTOINCREMENT,
+        receita_id INTEGER NOT NULL REFERENCES receitas(id) ON DELETE CASCADE,
+        ordem INTEGER NOT NULL,
+        nome TEXT NOT NULL,
+        quantidade REAL,
+        unidade TEXT NOT NULL DEFAULT ''
+    );
+    CREATE INDEX IF NOT EXISTS idx_ingredientes_receita ON receita_ingredientes(receita_id);
+    """)
+
+
+def _v3_fotos_ingredientes(con):
+    con.executescript("""
+    CREATE TABLE IF NOT EXISTS ingrediente_fotos (
+        chave TEXT PRIMARY KEY,      -- nome em português sem acento ("limao")
+        nome_original TEXT NOT NULL, -- nome em inglês usado na API ("Lime")
+        arquivo TEXT NOT NULL
+    );
+    """)
+    colunas = [c[1] for c in con.execute("PRAGMA table_info(receita_ingredientes)")]
+    if "nome_original" not in colunas:
+        con.execute("ALTER TABLE receita_ingredientes ADD COLUMN nome_original TEXT")
+
+
+def _v4_lista_central(con):
+    """Lista central de itens. Estoque e receitas passam a apontar pro item (item_id)."""
+    from datetime import datetime
+
+    from ..itens.nomes import chave, limpar, tipo_medida, variacoes
+
+    agora = datetime.now().isoformat(timespec="seconds")
+    con.executescript("""
+    CREATE TABLE IF NOT EXISTS catalogo (
+        id INTEGER PRIMARY KEY AUTOINCREMENT,
+        nome TEXT NOT NULL,
+        chave TEXT NOT NULL UNIQUE,
+        foto TEXT,
+        foto_origem TEXT,            -- 'api' ou 'manual' (foto sua nunca é trocada pela da API)
+        categoria TEXT,
+        local TEXT,
+        unidade TEXT,
+        tipo_medida TEXT,            -- peso | volume | unidade (pra Etapa 3)
+        usos INTEGER NOT NULL DEFAULT 0,
+        criado_em TEXT NOT NULL,
+        atualizado_em TEXT NOT NULL
+    );
+    CREATE TABLE IF NOT EXISTS catalogo_nomes (
+        chave TEXT PRIMARY KEY,
+        item_id INTEGER NOT NULL REFERENCES catalogo(id) ON DELETE CASCADE,
+        nome TEXT NOT NULL,
+        origem TEXT NOT NULL         -- 'api' (nome em inglês) ou 'antigo' (antes de renomear)
+    );
+    """)
+
+    def achar(nome):
+        for c in variacoes(nome):
+            r = con.execute("SELECT id FROM catalogo WHERE chave=?", (c,)).fetchone() or \
+                con.execute("SELECT item_id FROM catalogo_nomes WHERE chave=?", (c,)).fetchone()
+            if r:
+                return r[0]
+        return 0
+
+    def resolver(nome, original=None, categoria=None, local=None, unidade=None, usos=0):
+        nome = limpar(nome) or "Sem nome"
+        item_id = (achar(original) if original else 0) or achar(nome)
+        if not item_id:
+            item_id = con.execute(
+                """INSERT INTO catalogo(nome,chave,categoria,local,unidade,tipo_medida,usos,criado_em,atualizado_em)
+                   VALUES (?,?,?,?,?,?,?,?,?)""",
+                (nome, chave(nome), categoria, local, unidade, tipo_medida(unidade), usos, agora, agora)).lastrowid
+        if original and chave(original) and not con.execute(
+                "SELECT 1 FROM catalogo WHERE chave=?", (chave(original),)).fetchone():
+            con.execute("INSERT OR IGNORE INTO catalogo_nomes VALUES (?,?,?,'api')", (chave(original), item_id, limpar(original)))
+        return item_id
+
+    for r in con.execute("SELECT * FROM nomes_conhecidos ORDER BY usos DESC").fetchall():
+        resolver(r["nome"], None, r["categoria"], r["local"], r["unidade"], r["usos"])
+    mapa_itens = {r["id"]: resolver(r["nome"], None, r["categoria"], r["local"], r["unidade"])
+                  for r in con.execute("SELECT * FROM itens").fetchall()}
+    mapa_ing = {r["id"]: resolver(r["nome"], r["nome_original"], unidade=r["unidade"] or None)
+                for r in con.execute("SELECT * FROM receita_ingredientes").fetchall()}
+    for r in con.execute("SELECT * FROM ingrediente_fotos").fetchall():
+        item_id = resolver(r["chave"], r["nome_original"])
+        con.execute("UPDATE catalogo SET foto=COALESCE(foto,?), foto_origem=COALESCE(foto_origem,'api') WHERE id=?",
+                    (r["arquivo"], item_id))
+
+    # recria as tabelas sem o nome solto (o nome agora vem do item)
+    con.executescript("""
+    CREATE TABLE itens_novo (
+        id INTEGER PRIMARY KEY AUTOINCREMENT,
+        item_id INTEGER NOT NULL REFERENCES catalogo(id) ON DELETE RESTRICT,
+        categoria TEXT NOT NULL DEFAULT 'Outros',
+        quantidade REAL NOT NULL DEFAULT 1,
+        unidade TEXT NOT NULL DEFAULT 'un',
+        local TEXT NOT NULL CHECK (local IN ('geladeira','despensa','botica')),
+        validade TEXT,
+        criado_em TEXT NOT NULL,
+        atualizado_em TEXT NOT NULL
+    );
+    CREATE TABLE receita_ingredientes_novo (
+        id INTEGER PRIMARY KEY AUTOINCREMENT,
+        receita_id INTEGER NOT NULL REFERENCES receitas(id) ON DELETE CASCADE,
+        ordem INTEGER NOT NULL,
+        item_id INTEGER NOT NULL REFERENCES catalogo(id) ON DELETE RESTRICT,
+        quantidade REAL,
+        unidade TEXT NOT NULL DEFAULT ''
+    );
+    """)
+    for r in con.execute("SELECT * FROM itens").fetchall():
+        con.execute("""INSERT INTO itens_novo(id,item_id,categoria,quantidade,unidade,local,validade,criado_em,atualizado_em)
+                       VALUES (?,?,?,?,?,?,?,?,?)""",
+                    (r["id"], mapa_itens[r["id"]], r["categoria"], r["quantidade"], r["unidade"], r["local"],
+                     r["validade"], r["criado_em"], r["atualizado_em"]))
+    for r in con.execute("SELECT * FROM receita_ingredientes").fetchall():
+        con.execute("""INSERT INTO receita_ingredientes_novo(id,receita_id,ordem,item_id,quantidade,unidade)
+                       VALUES (?,?,?,?,?,?)""",
+                    (r["id"], r["receita_id"], r["ordem"], mapa_ing[r["id"]], r["quantidade"], r["unidade"]))
+    con.executescript("""
+    DROP TABLE itens;
+    ALTER TABLE itens_novo RENAME TO itens;
+    CREATE INDEX idx_itens_local ON itens(local);
+    CREATE INDEX idx_itens_validade ON itens(validade);
+    CREATE INDEX idx_itens_item ON itens(item_id);
+    DROP TABLE receita_ingredientes;
+    ALTER TABLE receita_ingredientes_novo RENAME TO receita_ingredientes;
+    CREATE INDEX idx_ingredientes_receita ON receita_ingredientes(receita_id);
+    CREATE INDEX idx_ingredientes_item ON receita_ingredientes(item_id);
+    DROP TABLE nomes_conhecidos;
+    DROP TABLE ingrediente_fotos;
+    """)
+
+
+# (versão, função). Nunca mude uma migração já lançada: crie a próxima.
+MIGRACOES = [
+    (1, _v1_sugestoes_iniciais),
+    (2, _v2_receitas),
+    (3, _v3_fotos_ingredientes),
+    (4, _v4_lista_central),
+]
+
+
+VERSAO_FINAL = max(v for v, _ in MIGRACOES)
+
+
+def versao_atual(con):
+    tem_meta = con.execute("SELECT 1 FROM sqlite_master WHERE name='meta'").fetchone()
+    if not tem_meta:
+        return 0
+    linha = con.execute("SELECT valor FROM meta WHERE chave='schema'").fetchone()
+    return int(linha[0]) if linha else 0
+
+
+def preparar(con):
+    atual = versao_atual(con)
+    if atual == 0:
+        con.executescript(TABELAS)  # banco novo: tabelas da versão 1, as migrações fazem o resto
+    for versao, migrar in MIGRACOES:
+        if versao > atual:
+            migrar(con)
+            con.execute("INSERT OR REPLACE INTO meta(chave,valor) VALUES ('schema', ?)", (str(versao),))
+    con.commit()

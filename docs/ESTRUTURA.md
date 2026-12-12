@@ -1,0 +1,85 @@
+# Taverna UP: mapa do projeto
+
+Leia isto antes de mexer no código. Serve pra achar o arquivo certo sem abrir o projeto inteiro.
+
+## Regras
+1. **Python decide, QML mostra.** Toda regra sobre os dados (validade, filtros, contagens, avisos, conversões) fica em `taverna/`. O QML só desenha, anima e reage a clique.
+2. **Ponte sem regra.** `taverna/ponte/` só recebe da tela, chama o módulo certo e devolve.
+3. **Um assunto por pasta, uma função por arquivo.** Arquivo passando de ~250 linhas é sinal pra dividir.
+4. **Cenário isolado.** Trocar a arte (ou pelo 3D) mexe só em `qml/cenario/` e `assets/scene/`.
+5. **Banco só muda por migração.** Tabela nova ou coluna nova entra em `taverna/banco/esquema.py` (MIGRACOES), nunca editando uma migração já lançada.
+6. **Teste junto.** Regra nova em Python ganha teste em `tests/`.
+
+## Python (`taverna/`)
+| Arquivo | O que faz |
+|---|---|
+| `banco/conexao.py` | Abre o SQLite (`~/.local/share/taverna-up/taverna.db`, ou `TAVERNA_DB`); faz cópia de segurança antes de atualizar o esquema (guarda as 3 últimas) |
+| `banco/esquema.py` | Tabelas e migrações (v4 = lista central) |
+| `banco/dados_iniciais.py` | Nomes que já vêm na lista na primeira vez |
+| `itens/nomes.py` | O que conta como "o mesmo item": sem acento, maiúscula e singular/plural; tipo de medida pela unidade |
+| `itens/catalogo.py` | Classe `Catalogo` (lista central): achar sem duplicar, criar, autocompletar, listar com filtros, onde é usado |
+| `itens/edicao.py` | Renomear (nome antigo vira outro nome), juntar, apagar (só sem uso), fotos (sua nunca é trocada pela da API), padrões |
+| `estoque/constantes.py` | Locais, categorias, unidades, `DIAS_VENCENDO` |
+| `estoque/validade.py` | Status (vencido/vencendo/ok), texto do prazo, atalhos, leitura de datas digitadas |
+| `estoque/repositorio.py` | Classe `Estoque`: entradas do estoque (apontam pro item da lista), filtros, estados do cenário, alertas |
+| `estoque/formatar.py` | Números e quantidades em texto ("6 latas", "2,5") |
+| `receitas/constantes.py` | Tipos (drink/comida), categorias, unidades |
+| `receitas/repositorio.py` | Classe `Receitas`: listar com filtros, obter, salvar (ingredientes apontam pro item da lista), favoritar, apagar |
+| `receitas/medidas.py` | Converte medidas das APIs (oz, cup, tsp...) e monta o texto ("1/2 xícara") |
+| `receitas/traducao.py` | Dicionário de ingredientes inglês -> português |
+| `receitas/importar.py` | Fluxo da importação (parte de rede em segundo plano, parte de banco na principal) |
+| `receitas/importadores/rede.py` | Única porta pra internet: só HTTPS, só os sites das APIs, tempo e tamanho limitados |
+| `receitas/importadores/cocktaildb.py`, `mealdb.py` | Lê a resposta de cada API (nome, foto, ingredientes, foto de cada ingrediente) |
+| `fotos.py` | Confere JPG/PNG pelos bytes, limita tamanho; fotos das receitas em `fotos/`, dos itens em `fotos/ingredientes/` |
+| `ponte/estoque.py` | Exposto pro QML como `estoque` |
+| `ponte/formato.py` | Exposto pro QML como `formato` (datas, prazos, quantidades) |
+| `ponte/receitas.py` | Exposto pro QML como `receitas` (busca e importação em segundo plano) |
+| `ponte/itens.py` | Exposto pro QML como `itens` (livro de registros e autocompletar). Quando muda, avisa estoque e receitas |
+| `avisos.py` | Notificação ao ligar o PC (`main.py --avisar`) |
+| `util/texto.py` | `sem_acento` |
+
+### Banco (esquema 4)
+- `catalogo`: a lista central (nome, chave sem acento, foto e de onde veio, padrões, tipo de medida)
+- `catalogo_nomes`: outros nomes de cada item (nome em inglês da API, nomes antigos)
+- `itens`: entradas do estoque (`item_id`, quantidade, unidade, local, validade)
+- `receitas` + `receita_ingredientes` (`item_id`, quantidade, unidade)
+- Item em uso não pode ser apagado (`ON DELETE RESTRICT`)
+
+## QML (`qml/`)
+| Pasta / arquivo | O que faz |
+|---|---|
+| `Main.qml` | Janela, cenário e os modais |
+| `Tema.qml` | Cores, fontes, raios (singleton `Tema`) |
+| `ui/` | Componentes genéricos: Modal, ModalInfo, Botao, Campo, Seletor, Chip, Rotulo, AreaTexto, Foto |
+| `ui/CampoItem.qml` | Nome de item com autocompletar da lista central (estoque e receitas usam o mesmo) |
+| `ui/MarcaItem.qml`, `ui/EtiquetaNovo.qml` | Foto do item ou inicial; etiqueta "item novo" |
+| `cenario/` | Imagem + contornos clicáveis (lê `assets/scene/hotspots.json`) |
+| `estoque/` | ModalEstoque, FormularioItem, CampoValidade, AtalhosValidade, BarraFiltros, LinhaItem |
+| `quadro/` | Quadro de avisos (ModalQuadro, SecaoAviso, LinhaAviso) |
+| `receitas/ModalReceitas.qml` | Livro do barman/cozinheiro; troca entre as 4 telas abaixo |
+| `receitas/PainelLista.qml` + `CartaoReceita.qml` | Busca, categorias, favoritas e os cartões |
+| `receitas/DetalheReceita.qml` + `BlocoIngrediente.qml` | Receita aberta: nome e foto à esquerda, ingredientes em grade à direita (foto ou inicial), preparo embaixo |
+| `receitas/EditorReceita.qml` + `LinhaIngrediente.qml` | Criar/editar (foto, ingredientes com autocompletar, preparo) |
+| `receitas/ImportarReceitas.qml` + `ResultadoImportacao.qml` | Busca na internet com prévia |
+| `livro/ModalLivro.qml` | Livro de registros (janela do fundo); troca entre lista, item e juntar |
+| `livro/PainelItens.qml` + `CartaoItem.qml` | Busca, filtros (sem foto, sem uso, local) e os itens |
+| `livro/DetalheItem.qml` | Item aberto: renomear, foto, outros nomes, padrões, onde é usado, apagar |
+| `livro/JuntarItens.qml` | Escolher o outro item, o nome e a foto que ficam |
+
+Imports nas subpastas: `import ".."` (Tema) e `import "../ui"`.
+Texto vindo da internet é sempre mostrado com `textFormat: Text.PlainText`.
+
+## Outros
+| Pasta | O que tem |
+|---|---|
+| `assets/scene/` | `taverna.png` e `hotspots.json` (contornos em pixels da imagem, ação de cada objeto, mensagens) |
+| `tests/` | `python3 -m unittest discover -s tests -t .` (o teste de interface pula se não tiver PySide6) |
+| `tests/dados/` + `tests/rede_falsa.py` | Respostas de exemplo das APIs, pra testar a importação sem internet |
+| `ferramentas/janela.py` | Abre o app sem janela com dados de exemplo (usado nos testes) |
+| `ferramentas/captura.py` | `python3 ferramentas/captura.py livro saida.png` tira print de uma tela (lista no próprio arquivo) |
+| `install.sh` / `uninstall.sh` | Instala pro usuário (menu, comando `taverna-up`, autostart do aviso) |
+
+## Onde entra cada etapa
+- **Etapa 2 (receitas):** feita na v0.2.0
+- **Etapa 3 (estoque x receitas):** comparar pelo `item_id` (mesmo item da lista central) e converter unidades pelo `tipo_medida`
+- **Etapa 4 (lista de compras):** `taverna/compras/` e a seção já reservada em `qml/quadro/ModalQuadro.qml`

@@ -1,0 +1,110 @@
+"""Exposto pra tela como `itens` (livro de registros + autocompletar compartilhado)."""
+from PySide6.QtCore import Property, QObject, QUrl, Signal, Slot
+
+from ..estoque.constantes import CATEGORIAS, LOCAIS, UNIDADES
+from ..itens.edicao import TIPOS_MEDIDA
+
+
+def _url(caminho):
+    return QUrl.fromLocalFile(caminho).toString() if caminho else ""
+
+
+class PonteItens(QObject):
+    dadosMudaram = Signal()
+    erro = Signal(str)
+
+    def __init__(self, catalogo, parent=None):
+        super().__init__(parent)
+        self.catalogo = catalogo
+
+    def _feito(self):
+        self.dadosMudaram.emit()
+        return True
+
+    def _tentar(self, funcao, *args):
+        try:
+            funcao(*args)
+        except (ValueError, OSError) as e:
+            self.erro.emit(str(e) if isinstance(e, ValueError) else "Não consegui abrir essa foto.")
+            return False
+        return self._feito()
+
+    # ---------- constantes ----------
+    @Property("QVariant", constant=True)
+    def tiposMedida(self):
+        return list(TIPOS_MEDIDA)
+
+    @Property("QVariant", constant=True)
+    def todasCategorias(self):
+        vistas = []
+        for lista in CATEGORIAS.values():
+            vistas += [c for c in lista if c not in vistas]
+        return vistas
+
+    @Property("QVariant", constant=True)
+    def unidades(self):
+        return UNIDADES
+
+    @Property("QVariant", constant=True)
+    def locais(self):
+        return LOCAIS
+
+    # ---------- leitura ----------
+    @Slot(str, str, result="QVariant")
+    def sugestoes(self, texto, local):
+        return self.catalogo.sugestoes(texto, local or None)
+
+    @Slot(str, result=bool)
+    def itemNovo(self, nome):
+        """True se o nome ainda não existe na lista (mostra a etiqueta "item novo")."""
+        return bool(nome.strip()) and not self.catalogo.existe(nome)
+
+    @Slot(str, str, str, result="QVariant")
+    def listar(self, filtro, busca, local):
+        r = self.catalogo.listar(filtro or "todos", busca or "", local or "")
+        r["itens"] = [dict(i, foto=_url(i["foto"])) for i in r["itens"]]
+        return r
+
+    @Slot(int, result="QVariant")
+    def obter(self, item_id):
+        r = self.catalogo.obter(item_id)
+        if not r:
+            return {}
+        r["foto"] = _url(r["foto"])
+        return r
+
+    # ---------- edição ----------
+    @Slot(int, str, result="QVariant")
+    def renomear(self, item_id, novo):
+        try:
+            r = self.catalogo.renomear(item_id, novo)
+        except ValueError as e:
+            self.erro.emit(str(e))
+            return {"ok": False}
+        if r["ok"]:
+            self._feito()
+        return r
+
+    @Slot(int, int, int, int, result=bool)
+    def juntar(self, fica_id, sai_id, nome_de_id, foto_de_id):
+        return self._tentar(self.catalogo.juntar, fica_id, sai_id, nome_de_id, foto_de_id)
+
+    @Slot(int, result=bool)
+    def apagar(self, item_id):
+        return self._tentar(self.catalogo.apagar, item_id)
+
+    @Slot(int, str, result=bool)
+    def trocarFoto(self, item_id, url_arquivo):
+        return self._tentar(self.catalogo.guardar_foto_arquivo, item_id, QUrl(url_arquivo).toLocalFile())
+
+    @Slot(int, result=bool)
+    def tirarFoto(self, item_id):
+        return self._tentar(self.catalogo.definir_foto, item_id, "")
+
+    @Slot(int, str, str, str, str, result=bool)
+    def salvarPadroes(self, item_id, categoria, local, unidade, tipo_medida):
+        return self._tentar(self.catalogo.salvar_padroes, item_id, categoria, local, unidade, tipo_medida)
+
+    @Slot(int, str, result=bool)
+    def removerNome(self, item_id, chave):
+        return self._tentar(self.catalogo.remover_nome, item_id, chave)

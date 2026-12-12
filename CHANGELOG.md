@@ -1,0 +1,68 @@
+# Changelog
+
+## v0.2.4 (2026-12-12): lista central de itens
+- Livro de registros na janela do fundo: todos os itens do app num lugar só
+- Estoque e receitas apontam pro mesmo item: renomear ou trocar a foto muda em todo o app
+- Não duplica: ignora acento, maiúscula e plural; nomes diferentes ("Limão" e "Limão-siciliano") continuam separados
+- Outros nomes: o nome em inglês da API e os nomes antigos continuam achando o item (renomear e depois importar não duplica)
+- Juntar dois itens (escolhendo nome e foto que ficam) e apagar item sem uso
+- Foto escolhida por você nunca é trocada pela da internet
+- Filtros: sem foto, sem uso, por local; resumo de quanto tem em casa e em quantas receitas aparece; onde é usado
+- Padrões do item (categoria, local, unidade, tipo de medida) e tipo de medida guardado pra Etapa 3
+- Autocompletar da lista central no estoque e no editor de receitas, com etiqueta "item novo"
+- Cópia de segurança automática do banco antes de qualquer atualização (guarda as 3 últimas)
+- Banco: migração 4 (dados antigos entram na lista sozinhos)
+
+## v0.2.3 (2026-12-12)
+- Fotos dos ingredientes: baixadas na importação (só as que ainda não existem) e guardadas no computador
+- Receitas feitas à mão usam as fotos já baixadas, comparando o nome em português (sem acento, singular ou plural)
+- Ingrediente sem foto continua com o círculo da inicial
+- Banco: migração 3 (tabela de fotos dos ingredientes e nome original em inglês)
+
+## v0.2.2 (2026-12-12)
+- Tiradas as setas de anterior/próxima da receita aberta
+
+## v0.2.1 (2026-12-12)
+- Receita aberta reorganizada: nome e foto à esquerda, ingredientes em grade à direita (inicial no lugar da foto do ingrediente), modo de preparo embaixo ocupando a largura toda
+- Setas de anterior e próxima pra passar pelas receitas da lista, respeitando o filtro ativo
+
+## v0.2.0 (2026-12-12): Etapa 2, receitas
+- Barman (drinks) e cozinheiro (comidas) abrem o livro de receitas
+- Categorias (drinks: com e sem álcool; comidas: entrada, prato principal, sobremesa, lanche) e favoritas
+- Busca por nome ou ingrediente
+- Receita com foto, ingredientes e modo de preparo; aviso "falta o preparo" quando está vazio
+- Cadastro e edição manual, com foto escolhida no computador (JPG/PNG, até 3 MB)
+- Importação da TheCocktailDB e da TheMealDB com prévia: só foto, nome e ingredientes
+  - ingredientes traduzidos pro português e medidas convertidas (oz -> ml, cup -> xícara, lb -> g...)
+  - modo de preparo da API é descartado; o campo fica pra você
+  - não duplica receita já importada; mostra o crédito da fonte
+- Segurança: só HTTPS e só os sites das APIs, tempo e tamanho limitados, foto conferida pelos bytes, texto sempre puro
+- 57 testes automáticos
+
+## v0.1.3 (2026-12-12)
+- Projeto reorganizado por assunto: `taverna/banco`, `taverna/estoque`, `taverna/ponte`; `qml/estoque`, `qml/quadro`
+- Modal de estoque dividido em peças menores (formulário, campo de nome, campo de validade, atalhos, filtros)
+- Banco com migrações numeradas (dados antigos continuam funcionando)
+- Mensagens do barman e do cozinheiro saíram do código e foram pro `hotspots.json`
+- Testes automáticos em `tests/` (30 testes, incluindo a interface) e `ferramentas/` pra capturar telas
+- Mapa do projeto em `docs/ESTRUTURA.md`
+- Nada muda pra quem usa
+
+## v0.1.2 (2026-12-12)
+- Validade com barras automáticas: digitar 20122026 vira 20/12/2026 enquanto digita
+- Validade aceita só números: ddmmaaaa, ddmmaa e ddmm
+- Lista de sugestões do nome fecha sozinha ao sair do campo
+
+## v0.1.1 (2026-12-12)
+- Regras saíram da tela e foram pro Python: texto do prazo, filtro e busca da lista, contagem por status e estado dos objetos do cenário
+- Busca ignora acento ("acucar" acha Açúcar)
+- Campo de busca agora limpa ao reabrir um local
+
+## v0.1.0 (2026-12-12)
+- Cenário provisório com a imagem da taverna e 6 objetos clicáveis (brilho no hover, plaquinha com o nome)
+- Geladeira mágica, despensa e botica: cadastro rápido com autocompletar, atalhos de validade, editar, +/- quantidade, excluir, busca e filtros por cor
+- Objetos do cenário avisam sozinhos: contorno pulsando vermelho (vencido) ou amarelo (vencendo) com o número de itens
+- Quadro de avisos com vencidos e vencendo nos próximos 3 dias, com atalho pra abrir o local ou jogar fora
+- Barman e cozinheiro clicáveis, com "em breve"
+- Aviso de vencimento ao ligar o PC
+- Instalador e desinstalador

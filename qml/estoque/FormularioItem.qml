@@ -1,0 +1,224 @@
+// Cadastro rápido e edição de um item do estoque
+import QtQuick
+import QtQuick.Controls
+import QtQuick.Layouts
+import ".."
+import "../ui"
+
+Rectangle {
+    id: form
+
+    property string local: "geladeira"
+    property int editandoId: 0
+    property string mensagem: ""
+    property bool mensagemErro: false
+    readonly property var categoriasLocal: estoque.categorias(local)
+    readonly property var chavesLocais: Object.keys(estoque.locais)
+
+    implicitHeight: conteudo.implicitHeight + 28
+    radius: Tema.raio
+    color: editandoId ? "#F3DDB8" : Tema.papelEscuro
+    border.color: editandoId ? Tema.madeiraClara : Tema.papelLinha
+    border.width: editandoId ? 2 : 1
+
+    function focar() { campoNome.forceActiveFocus() }
+
+    function limpar() {
+        editandoId = 0
+        campoNome.text = ""
+        campoNome.fechar()
+        campoQtd.text = "1"
+        seletorUnidade.currentIndex = Math.max(0, estoque.unidades.indexOf("un"))
+        seletorCategoria.currentIndex = 0
+        seletorLocal.currentIndex = chavesLocais.indexOf(local)
+        campoValidade.definir("")
+    }
+
+    function editar(item) {
+        editandoId = item.id
+        campoNome.text = item.nome
+        campoNome.fechar()
+        campoQtd.text = formato.numero(item.quantidade)
+        seletorUnidade.currentIndex = Math.max(0, estoque.unidades.indexOf(item.unidade))
+        escolherCategoria(item.categoria)
+        seletorLocal.currentIndex = chavesLocais.indexOf(item.local)
+        campoValidade.definir(item.validade)
+        focar()
+    }
+
+    function escolherCategoria(cat) {
+        let i = categoriasLocal.indexOf(cat)
+        if (i < 0) i = categoriasLocal.indexOf("Outros")
+        seletorCategoria.currentIndex = Math.max(0, i)
+    }
+
+    // nome conhecido: preenche categoria e unidade
+    function aplicarConhecido(s) {
+        if (s.local === local || categoriasLocal.indexOf(s.categoria) >= 0) escolherCategoria(s.categoria)
+        seletorUnidade.currentIndex = Math.max(0, estoque.unidades.indexOf(s.unidade))
+    }
+
+    function salvar() {
+        if (campoNome.aceitarSeMarcada()) return
+        if (campoValidade.naoEntendida) {
+            avisar("Não entendi a validade. Use dd/mm/aaaa ou um dos atalhos.", true)
+            campoValidade.forceActiveFocus()
+            return
+        }
+        const nome = campoNome.text.trim()
+        const ok = estoque.salvar({
+            id: editandoId,
+            nome: campoNome.text,
+            quantidade: campoQtd.text,
+            unidade: seletorUnidade.currentText,
+            categoria: seletorCategoria.currentText,
+            local: chavesLocais[seletorLocal.currentIndex] || local,
+            validade: campoValidade.iso
+        })
+        if (ok) {
+            avisar(editandoId ? nome + " atualizado." : nome + " guardado!", false)
+            limpar()
+            focar()
+        }
+    }
+
+    function avisar(texto, erro) {
+        mensagem = texto
+        mensagemErro = erro
+        timerMensagem.restart()
+    }
+
+    Timer { id: timerMensagem; interval: 3200; onTriggered: form.mensagem = "" }
+
+    Connections {
+        target: estoque
+        function onErro(texto) { if (form.visible) form.avisar(texto, true) }
+    }
+
+    ColumnLayout {
+        id: conteudo
+        anchors.fill: parent
+        anchors.margins: 14
+        spacing: 10
+
+        RowLayout {
+            Layout.fillWidth: true
+            Text {
+                text: form.editandoId ? "Editando item" : "Guardar item novo"
+                color: Tema.texto
+                font.pixelSize: Tema.fonte + 1
+                font.bold: true
+            }
+            Item { Layout.fillWidth: true }
+            Text {
+                text: form.mensagem
+                visible: form.mensagem !== ""
+                color: form.mensagemErro ? Tema.vencidoTexto : Tema.okTexto
+                font.pixelSize: Tema.fonte
+                font.bold: true
+            }
+        }
+
+        RowLayout {
+            Layout.fillWidth: true
+            spacing: 8
+            ColumnLayout {
+                spacing: 3
+                Layout.fillWidth: true
+                RowLayout {
+                    spacing: 6
+                    Rotulo { texto: "Nome" }
+                    EtiquetaNovo { visible: campoNome.novo }
+                }
+                CampoItem {
+                    id: campoNome
+                    Layout.fillWidth: true
+                    local: form.local
+                    onAccepted: form.salvar()
+                    onReconhecido: s => { if (form.editandoId === 0) form.aplicarConhecido(s) }
+                    onEscolhida: s => {
+                        form.aplicarConhecido(s)
+                        campoQtd.forceActiveFocus()
+                        campoQtd.selectAll()
+                    }
+                }
+            }
+            ColumnLayout {
+                spacing: 3
+                Rotulo { texto: "Qtd." }
+                Campo {
+                    id: campoQtd
+                    Layout.preferredWidth: 72
+                    text: "1"
+                    horizontalAlignment: Text.AlignHCenter
+                    onAccepted: form.salvar()
+                    validator: RegularExpressionValidator { regularExpression: /^\d{0,5}([.,]\d{0,2})?$/ }
+                }
+            }
+            ColumnLayout {
+                spacing: 3
+                Rotulo { texto: "Unidade" }
+                Seletor { id: seletorUnidade; Layout.preferredWidth: 112; model: estoque.unidades }
+            }
+            ColumnLayout {
+                spacing: 3
+                Rotulo { texto: "Categoria" }
+                Seletor { id: seletorCategoria; Layout.preferredWidth: 190; model: form.categoriasLocal }
+            }
+        }
+
+        RowLayout {
+            Layout.fillWidth: true
+            spacing: 8
+            ColumnLayout {
+                spacing: 3
+                Rotulo { texto: "Validade" }
+                CampoValidade {
+                    id: campoValidade
+                    objectName: "campoValidade"
+                    Layout.preferredWidth: 130
+                    onAccepted: form.salvar()
+                }
+            }
+            ColumnLayout {
+                spacing: 3
+                Layout.fillWidth: true
+                Rotulo {
+                    texto: { const t = formato.prazo(campoValidade.iso); return t.charAt(0).toUpperCase() + t.slice(1) }
+                    cor: campoValidade.iso ? Tema.textoSuave : Tema.textoFraco
+                }
+                AtalhosValidade {
+                    Layout.fillWidth: true
+                    iso: campoValidade.iso
+                    vazio: campoValidade.text === ""
+                    onEscolhido: novo => campoValidade.definir(novo)
+                }
+            }
+        }
+
+        RowLayout {
+            Layout.fillWidth: true
+            spacing: 8
+            Rotulo { texto: "Guardar em"; visible: form.editandoId !== 0 }
+            Seletor {
+                id: seletorLocal
+                visible: form.editandoId !== 0
+                Layout.preferredWidth: 190
+                model: Object.values(estoque.locais)
+            }
+            Text {
+                visible: form.editandoId === 0
+                text: "Enter guarda  ·  Tab aceita a sugestão"
+                color: Tema.textoFraco
+                font.pixelSize: Tema.fontePequena
+            }
+            Item { Layout.fillWidth: true }
+            Botao { texto: "Cancelar"; tipo: "suave"; visible: form.editandoId !== 0; onClicked: form.limpar() }
+            Botao {
+                texto: form.editandoId ? "Salvar alteração" : "Guardar"
+                enabled: campoNome.text.trim() !== ""
+                onClicked: form.salvar()
+            }
+        }
+    }
+}

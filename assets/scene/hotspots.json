@@ -1,0 +1,14 @@
+{
+  "image": "taverna.png",
+  "width": 1200,
+  "height": 1201,
+  "hotspots": [
+    {"id": "botica", "label": "Botica", "action": "estoque", "location": "botica", "points": [[4, 252], [106, 232], [110, 348], [4, 368]], "anchor": [55, 232]},
+    {"id": "despensa", "label": "Despensa", "action": "estoque", "location": "despensa", "points": [[698, 402], [742, 333], [790, 343], [806, 384], [852, 378], [896, 420], [902, 482], [858, 492], [808, 462], [700, 452]], "anchor": [852, 374]},
+    {"id": "geladeira", "label": "Geladeira mágica", "action": "estoque", "location": "geladeira", "points": [[388, 880], [420, 850], [490, 848], [517, 880], [520, 932], [600, 926], [652, 960], [656, 1040], [612, 1080], [520, 1072], [495, 1032], [450, 1012], [392, 988]], "anchor": [520, 848]},
+    {"id": "barman", "label": "Barman", "action": "receitas", "points": [[214, 540], [470, 444], [720, 338], [738, 372], [482, 500], [470, 556], [312, 602], [248, 594]], "anchor": [470, 420], "tipo": "drink"},
+    {"id": "cozinheiro", "label": "Cozinheiro", "action": "receitas", "points": [[652, 760], [718, 700], [800, 648], [962, 702], [976, 760], [900, 862], [770, 852], [700, 832]], "anchor": [810, 640], "tipo": "comida"},
+    {"id": "quadro", "label": "Quadro de avisos", "action": "quadro", "points": [[924, 172], [1188, 212], [1186, 482], [1130, 506], [940, 472], [924, 300]], "anchor": [1056, 172]},
+    {"id": "livro", "label": "Livro de registros", "action": "livro", "points": [[752, 328], [752, 232], [766, 196], [792, 172], [822, 164], [852, 176], [874, 204], [884, 240], [884, 322], [862, 336], [770, 336]], "anchor": [818, 160]}
+  ]
+}

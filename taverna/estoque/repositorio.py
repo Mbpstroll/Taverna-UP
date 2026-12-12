@@ -1,0 +1,139 @@
+"""Itens do estoque: ler, guardar, editar, filtrar e resumir."""
+from datetime import datetime
+
+from ..util.texto import sem_acento
+from .constantes import LOCAIS
+from .validade import status_validade, texto_prazo
+
+
+def _agora():
+    return datetime.now().isoformat(timespec="seconds")
+
+
+def _grupo(status):
+    """Pra filtros e cores: 'sem validade' conta como ok."""
+    return status if status in ("vencido", "vencendo") else "ok"
+
+
+class Estoque:
+    def __init__(self, banco, catalogo=None):
+        from ..itens import Catalogo  # import aqui pra evitar ciclo
+        self.con = banco.con
+        self.catalogo = catalogo or Catalogo(banco)
+
+    # ---------- leitura ----------
+    def _linha(self, r):
+        status, dias = status_validade(r["validade"])
+        return {
+            "id": r["id"],
+            "itemId": r["item_id"],
+            "nome": r["nome"],
+            "categoria": r["categoria"],
+            "quantidade": r["quantidade"],
+            "unidade": r["unidade"],
+            "local": r["local"],
+            "localNome": LOCAIS.get(r["local"], r["local"]),
+            "validade": r["validade"] or "",
+            "status": status,
+            "dias": dias if dias is not None else 0,
+            "temValidade": dias is not None,
+            "prazo": texto_prazo(status, dias),
+        }
+
+    def itens(self, local=None):
+        """Vencidos primeiro, depois validade mais próxima; sem validade por último."""
+        sql = "SELECT i.*, c.nome AS nome FROM itens i JOIN catalogo c ON c.id = i.item_id"
+        args = ()
+        if local:
+            sql += " WHERE i.local = ?"
+            args = (local,)
+        sql += " ORDER BY i.validade IS NULL, i.validade, c.nome COLLATE NOCASE"
+        return [self._linha(r) for r in self.con.execute(sql, args)]
+
+    def listar(self, local, filtro="todos", busca=""):
+        """Itens de um local já filtrados + contagem por status (sem filtro)."""
+        todos = self.itens(local)
+        contagem = {"total": len(todos), "vencido": 0, "vencendo": 0, "ok": 0}
+        for item in todos:
+            contagem[_grupo(item["status"])] += 1
+        termo = sem_acento(busca)
+        filtrados = [
+            item for item in todos
+            if (filtro == "todos" or _grupo(item["status"]) == filtro)
+            and (not termo or termo in sem_acento(item["nome"]) or termo in sem_acento(item["categoria"]))
+        ]
+        return {"itens": filtrados, "contagem": contagem}
+
+    def alertas(self):
+        vencidos, vencendo = [], []
+        for item in self.itens():
+            if item["status"] == "vencido":
+                vencidos.append(item)
+            elif item["status"] == "vencendo":
+                vencendo.append(item)
+        return vencidos, vencendo
+
+    def estados_cenario(self):
+        """Estado de cada objeto do cenário: {id: {status, contagem}}."""
+        resumo = {k: {"vencidos": 0, "vencendo": 0} for k in LOCAIS}
+        vencidos, vencendo = self.alertas()
+        for item in vencidos:
+            resumo[item["local"]]["vencidos"] += 1
+        for item in vencendo:
+            resumo[item["local"]]["vencendo"] += 1
+        estados = {}
+        for local, r in resumo.items():
+            status = "vencido" if r["vencidos"] else ("vencendo" if r["vencendo"] else "ok")
+            estados[local] = {"status": status, "contagem": r["vencidos"] or r["vencendo"]}
+        estados["quadro"] = {
+            "status": "vencido" if vencidos else ("vencendo" if vencendo else "ok"),
+            "contagem": len(vencidos) + len(vencendo),
+        }
+        return estados
+
+    # ---------- escrita ----------
+    @staticmethod
+    def _validar(nome, local, quantidade):
+        nome = (nome or "").strip()
+        if not nome:
+            raise ValueError("O item precisa de um nome.")
+        if local not in LOCAIS:
+            raise ValueError("Local inválido.")
+        if quantidade is None or quantidade < 0:
+            raise ValueError("Quantidade inválida.")
+        return nome
+
+    def adicionar(self, nome, categoria, quantidade, unidade, local, validade):
+        nome = self._validar(nome, local, quantidade)
+        agora = _agora()
+        item_id = self.catalogo.resolver(nome, categoria=categoria, local=local, unidade=unidade)
+        self.catalogo.contar_uso(item_id)
+        cur = self.con.execute(
+            "INSERT INTO itens(item_id,categoria,quantidade,unidade,local,validade,criado_em,atualizado_em) VALUES (?,?,?,?,?,?,?,?)",
+            (item_id, categoria or "Outros", float(quantidade), unidade or "un", local, validade or None, agora, agora),
+        )
+        self.con.commit()
+        return cur.lastrowid
+
+    def editar(self, item_id, nome, categoria, quantidade, unidade, local, validade):
+        nome = self._validar(nome, local, quantidade)
+        # mudar o nome aqui troca o item dessa entrada; renomear o item em todo lugar é no livro de registros
+        catalogo_id = self.catalogo.resolver(nome, categoria=categoria, local=local, unidade=unidade)
+        self.con.execute(
+            "UPDATE itens SET item_id=?,categoria=?,quantidade=?,unidade=?,local=?,validade=?,atualizado_em=? WHERE id=?",
+            (catalogo_id, categoria or "Outros", float(quantidade), unidade or "un", local, validade or None, _agora(), item_id),
+        )
+        self.con.commit()
+
+    def mudar_quantidade(self, item_id, delta):
+        r = self.con.execute("SELECT quantidade FROM itens WHERE id=?", (item_id,)).fetchone()
+        if r is None:
+            return None
+        nova = max(0.0, r["quantidade"] + delta)
+        self.con.execute("UPDATE itens SET quantidade=?, atualizado_em=? WHERE id=?", (nova, _agora(), item_id))
+        self.con.commit()
+        return nova
+
+    def remover(self, item_id):
+        self.con.execute("DELETE FROM itens WHERE id=?", (item_id,))
+        self.con.commit()
