@@ -36,6 +36,8 @@ Leia isto antes de mexer no código. Serve pra achar o arquivo certo sem abrir o
 | `ponte/formato.py` | Exposto pro QML como `formato` (datas, prazos, quantidades) |
 | `ponte/receitas.py` | Exposto pro QML como `receitas` (busca e importação em segundo plano) |
 | `ponte/itens.py` | Exposto pro QML como `itens` (livro de registros e autocompletar). Quando muda, avisa estoque e receitas |
+| `remedios/cmed.py` | Lê a planilha da CMED (.xlsx ou .csv), acha o cabeçalho e filtra: sem uso hospitalar, sem o que não foi comercializado, sem repetir; guarda nome, princípio ativo, apresentação e tipo |
+| `remedios/arquivo.py` | Grava e lê `assets/remedios/catalogo.db` (catálogo só de leitura, separado do banco do Miguel; troca inteiro ao atualizar) |
 | `avisos.py` | Notificação ao ligar o PC (`main.py --avisar`) |
 | `util/texto.py` | `sem_acento` |
 
@@ -77,6 +79,7 @@ Texto vindo da internet é sempre mostrado com `textFormat: Text.PlainText`.
 | `tests/` | `python3 -m unittest discover -s tests -t .` (o teste de interface pula se não tiver PySide6) |
 | `tests/dados/` + `tests/rede_falsa.py` | Respostas de exemplo das APIs, pra testar a importação sem internet |
 | `ferramentas/janela.py` | Abre o app sem janela com dados de exemplo (usado nos testes) |
+| `ferramentas/catalogo_remedios.py` | `python3 ferramentas/catalogo_remedios.py planilha.xlsx` gera o catálogo de remédios offline a partir da lista de preços da CMED (precisa do openpyxl só pra .xlsx) |
 | `ferramentas/captura.py` | `python3 ferramentas/captura.py livro saida.png` tira print de uma tela (lista no próprio arquivo) |
 | `.github/workflows/release.yml` | Cria o release da versão do `VERSION` (roda os testes, monta o `.tar.gz`, usa o trecho do CHANGELOG como notas). Disparar: aba Actions ou `gh api repos/Mbpstroll/Taverna-UP/actions/workflows/release.yml/dispatches -f ref=main` |
 | `install.sh` / `uninstall.sh` | Instala pro usuário (menu, comando `taverna-up`, autostart do aviso) |
