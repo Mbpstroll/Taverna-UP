@@ -1,0 +1,68 @@
+# Cria o release da versão que está no arquivo VERSION.
+# Disparado à mão (aba Actions > "Criar release" > Run workflow) ou pelo Claude via API.
+# Não mexe no app: só roda nos servidores do GitHub.
+name: Criar release
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  release:
+    runs-on: ubuntu-24.04
+    env:
+      GH_TOKEN: ${{ github.token }}
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Ler a versão
+        id: versao
+        run: |
+          V="$(tr -d '[:space:]' < VERSION)"
+          echo "versao=$V" >> "$GITHUB_OUTPUT"
+          echo "tag=v$V" >> "$GITHUB_OUTPUT"
+          echo "Versão: v$V"
+
+      - name: Conferir se o release ainda não existe
+        run: |
+          if gh release view "${{ steps.versao.outputs.tag }}" >/dev/null 2>&1; then
+            echo "::error::O release ${{ steps.versao.outputs.tag }} já existe. Suba a versão no arquivo VERSION antes."
+            exit 1
+          fi
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - name: Rodar os testes
+        # Sem PySide6 aqui: os testes de interface são pulados; os de regras rodam todos.
+        run: python -m unittest discover -s tests -t . -v
+
+      - name: Montar o pacote
+        run: |
+          mkdir -p dist
+          git archive --format=tar.gz --prefix=taverna-up/ \
+            -o "dist/taverna-up-${{ steps.versao.outputs.tag }}.tar.gz" HEAD
+          ls -la dist
+
+      - name: Notas e título a partir do CHANGELOG
+        id: notas
+        run: |
+          V="${{ steps.versao.outputs.versao }}"
+          awk -v v="## v$V " 'index($0, v)==1 {achou=1; next} achou && /^## v/ {exit} achou {print}' CHANGELOG.md > notas.md
+          if [ ! -s notas.md ]; then echo "Versão v$V." > notas.md; fi
+          cabecalho="$(grep -m1 "^## v$V " CHANGELOG.md || true)"
+          titulo="v$V"
+          case "$cabecalho" in *"): "*) titulo="v$V: ${cabecalho#*): }" ;; esac
+          echo "titulo=$titulo" >> "$GITHUB_OUTPUT"
+          cat notas.md
+
+      - name: Criar o release
+        run: |
+          gh release create "${{ steps.versao.outputs.tag }}" \
+            "dist/taverna-up-${{ steps.versao.outputs.tag }}.tar.gz" \
+            --target "$GITHUB_SHA" \
+            --title "${{ steps.notas.outputs.titulo }}" \
+            --notes-file notas.md

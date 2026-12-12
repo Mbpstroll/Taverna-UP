@@ -3,6 +3,7 @@
 Leia isto antes de mexer no código. Serve pra achar o arquivo certo sem abrir o projeto inteiro.
 
 ## Regras
+0. **Nova versão:** atualizar `VERSION` e `CHANGELOG.md`, commit no `main`, disparar o workflow de release.
 1. **Python decide, QML mostra.** Toda regra sobre os dados (validade, filtros, contagens, avisos, conversões) fica em `taverna/`. O QML só desenha, anima e reage a clique.
 2. **Ponte sem regra.** `taverna/ponte/` só recebe da tela, chama o módulo certo e devolve.
 3. **Um assunto por pasta, uma função por arquivo.** Arquivo passando de ~250 linhas é sinal pra dividir.
@@ -77,6 +78,7 @@ Texto vindo da internet é sempre mostrado com `textFormat: Text.PlainText`.
 | `tests/dados/` + `tests/rede_falsa.py` | Respostas de exemplo das APIs, pra testar a importação sem internet |
 | `ferramentas/janela.py` | Abre o app sem janela com dados de exemplo (usado nos testes) |
 | `ferramentas/captura.py` | `python3 ferramentas/captura.py livro saida.png` tira print de uma tela (lista no próprio arquivo) |
+| `.github/workflows/release.yml` | Cria o release da versão do `VERSION` (roda os testes, monta o `.tar.gz`, usa o trecho do CHANGELOG como notas). Disparar: aba Actions ou `gh api repos/Mbpstroll/Taverna-UP/actions/workflows/release.yml/dispatches -f ref=main` |
 | `install.sh` / `uninstall.sh` | Instala pro usuário (menu, comando `taverna-up`, autostart do aviso) |
 
 ## Onde entra cada etapa
