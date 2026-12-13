@@ -3,7 +3,7 @@
 Leia isto antes de mexer no código. Serve pra achar o arquivo certo sem abrir o projeto inteiro.
 
 ## Regras
-0. **Nova versão:** atualizar `VERSION` e `CHANGELOG.md`, commit no `main`, disparar o workflow de release.
+0. **Nova versão:** atualizar `VERSION` e `CHANGELOG.md`, commit no `main`, disparar o workflow de release. **Só depois do ok do Miguel:** ao terminar uma versão, parar e perguntar se pode subir. Nada vai pro GitHub sem ele autorizar.
 1. **Python decide, QML mostra.** Toda regra sobre os dados (validade, filtros, contagens, avisos, conversões) fica em `taverna/`. O QML só desenha, anima e reage a clique.
 2. **Ponte sem regra.** `taverna/ponte/` só recebe da tela, chama o módulo certo e devolve.
 3. **Um assunto por pasta, uma função por arquivo.** Arquivo passando de ~250 linhas é sinal pra dividir.
