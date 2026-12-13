@@ -51,10 +51,10 @@ class TestInterface(unittest.TestCase):
         self.j.abrir_estoque("botica")
         m = self.j.objeto("ModalEstoque")
         self.assertFalse(m.property("formAberto"))
-        self.assertTrue(self.j.por_nome("botaoGuardarNovo").property("visible"))
+        self.assertTrue(self.j.por_nome("botaoGuardarNovoBotica").property("visible"))
         self.j.abrir_formulario()
         self.assertTrue(m.property("formAberto"))
-        self.assertFalse(self.j.por_nome("botaoGuardarNovo").property("visible"))
+        self.assertFalse(self.j.por_nome("botaoGuardarNovoBotica").property("visible"))
         self.j.abrir_estoque("botica")  # abrir de novo começa recolhido
         self.assertFalse(m.property("formAberto"))
         m.close()
@@ -90,8 +90,15 @@ class TestInterface(unittest.TestCase):
         self.assertTrue(busca and busca[0].width() > 100)
         nomes = [o for o in visiveis if o.objectName() == "nomeItem"]
         self.assertEqual(len(nomes), 5)
-        self.assertTrue(all(n.width() > 20 for n in nomes))
+        self.assertTrue(all(n.width() >= n.implicitWidth() for n in nomes), "nome cortado")
         m.close()
+
+    def test_nomes_da_botica_inteiros(self):
+        self.j.abrir_estoque("botica")
+        nomes = [o for o in self.j.todos_itens() if o.isVisible() and o.objectName() == "nomeItem"]
+        self.assertTrue(nomes)
+        self.assertTrue(all(n.width() >= n.implicitWidth() for n in nomes), "nome cortado")
+        self.j.objeto("ModalEstoque").close()
 
     def test_quantidade_em_destaque(self):
         self.j.abrir_estoque("despensa")

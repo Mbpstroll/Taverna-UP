@@ -1,5 +1,10 @@
 # Changelog
 
+## v0.2.13 (2026-12-12): botão de cadastro no lugar certo
+- "+ Guardar item novo" saiu da fileira própria: na geladeira e na despensa fica na linha do Buscar e dos filtros, à direita; na botica fica na linha das abas Armário/Alforjes (a linha dos filtros já tem um a mais, o "? Conferir")
+- Correção: o nome do item às vezes aparecia cortado com "…" (ex: "Dipiro…") por causa de arredondamento da largura; agora arredonda pra cima
+- Teste novo: nenhum nome cortado na geladeira e na botica
+
 ## v0.2.12 (2026-12-12): quantidade em destaque
 - A quantidade de cada item fica num quadrado branco entre o "−" e o "+", com o número grande e a unidade embaixo (2 / cartelas). Ela saiu da linha de baixo, que ficou só com a categoria ou o princípio ativo
 - Correção: com um item aberto pra editar, usar o "−"/"+" da linha não atualizava a quantidade do formulário, e salvar voltava ao número antigo. Agora o formulário acompanha

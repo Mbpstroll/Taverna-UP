@@ -98,9 +98,10 @@ Rectangle {
                     font.pixelSize: Tema.fonte + 1
                     font.bold: true
                     elide: Text.ElideRight
+                    // ocupa o que precisa; só corta com "…" se o nome não couber mesmo
                     Layout.fillWidth: true
-                    Layout.maximumWidth: implicitWidth
-                    Layout.minimumWidth: Math.min(implicitWidth, 60)
+                    Layout.preferredWidth: Math.ceil(implicitWidth) + 1  // arredonda pra cima: um fio a menos já corta com "…"
+                    Layout.maximumWidth: Math.ceil(implicitWidth) + 1
                 }
                 Rectangle {
                     visible: linha.acabou
@@ -110,7 +111,6 @@ Rectangle {
                     Layout.preferredHeight: 18
                     Text { id: tagAcabou; anchors.centerIn: parent; text: "acabou"; color: Tema.semTexto; font.pixelSize: 11; font.bold: true }
                 }
-                Item { Layout.fillWidth: true }
             }
             // remédio: princípio ativo no lugar da categoria e a apresentação no fim
             Text {

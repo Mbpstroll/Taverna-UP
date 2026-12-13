@@ -88,7 +88,7 @@ Modal {
 
         RowLayout {
             Layout.fillWidth: true
-            visible: m.local === "botica" || !m.formAberto
+            visible: m.local === "botica"
             spacing: 6
             Chip { visible: m.local === "botica"; texto: "Armário"; ativo: m.aba === "armario"; onClicked: m.aba = "armario" }
             Chip {
@@ -107,7 +107,7 @@ Modal {
                 font.bold: true
             }
             Botao {
-                objectName: "botaoGuardarNovo"
+                objectName: "botaoGuardarNovoBotica"
                 visible: m.aba === "armario" && !m.formAberto
                 texto: "+ Guardar item novo"
                 onClicked: m.abrirFormulario()
@@ -135,14 +135,34 @@ Modal {
             }
         }
 
-        BarraFiltros {
-            id: filtros
-            visible: m.aba === "armario"
+        // busca, filtros e o botão de cadastro na mesma linha
+        RowLayout {
             Layout.fillWidth: true
-            contagem: m.contagem
-            mostrarConferir: m.local === "botica"
-            onFiltroChanged: if (m.visible) m.recarregar()
-            onBuscaChanged: if (m.visible) m.recarregar()
+            visible: m.aba === "armario"
+            spacing: 8
+            BarraFiltros {
+                id: filtros
+                visible: m.aba === "armario"
+                Layout.fillWidth: true
+                contagem: m.contagem
+                mostrarConferir: m.local === "botica"
+                onFiltroChanged: if (m.visible) m.recarregar()
+                onBuscaChanged: if (m.visible) m.recarregar()
+            }
+            Text {
+                visible: m.aviso !== "" && !m.formAberto && m.local !== "botica"
+                text: m.aviso
+                textFormat: Text.PlainText
+                color: Tema.okTexto
+                font.pixelSize: Tema.fonte
+                font.bold: true
+            }
+            Botao {
+                objectName: "botaoGuardarNovo"
+                visible: !m.formAberto && m.local !== "botica"  // na botica ele fica na linha das abas
+                texto: "+ Guardar item novo"
+                onClicked: m.abrirFormulario()
+            }
         }
 
         // botica: busca por sintoma pelas etiquetas "pra que serve" (B-18)
