@@ -19,11 +19,12 @@ Leia isto antes de mexer no código. Serve pra achar o arquivo certo sem abrir o
 | `banco/dados_iniciais.py` | Nomes que já vêm na lista na primeira vez |
 | `itens/nomes.py` | O que conta como "o mesmo item": sem acento, maiúscula e singular/plural; tipo de medida pela unidade |
 | `itens/catalogo.py` | Classe `Catalogo` (lista central): achar sem duplicar, criar, autocompletar, listar com filtros, onde é usado |
+| `itens/etiquetas.py` | "Pra que serve" dos remédios (B-18): separar o texto digitado, guardar no item, etiquetas já usadas pro autocompletar |
 | `itens/edicao.py` | Renomear (nome antigo vira outro nome), juntar, apagar (só sem uso), fotos (sua nunca é trocada pela da API; remédio tem também a da cartela), padrões |
 | `estoque/constantes.py` | Locais, categorias, unidades, `DIAS_VENCENDO`, `LOCAIS_CONFERIR` (onde item sem data fica "pra conferir"), `LOCAIS_ABRIR` (onde aparece o botão "abri") |
 | `estoque/abertura.py` | Item aberto (B-19): sugestão de prazo pela apresentação, validade que vale (caixa ou abertura + prazo, a que vencer primeiro) |
 | `estoque/validade.py` | Status (vencido/vencendo/ok), texto do prazo, atalhos, leitura de datas digitadas |
-| `estoque/repositorio.py` | Classe `Estoque`: entradas do estoque (apontam pro item da lista), filtros, estados do cenário, alertas, `pra_conferir` (remédio sem data), abrir / desfazer abertura |
+| `estoque/repositorio.py` | Classe `Estoque`: entradas do estoque (apontam pro item da lista), filtros, estados do cenário, alertas, `pra_conferir` (remédio sem data), abrir / desfazer abertura, filtro por sintoma |
 | `estoque/formatar.py` | Números e quantidades em texto ("6 latas", "2,5") |
 | `receitas/constantes.py` | Tipos (drink/comida), categorias, unidades |
 | `receitas/repositorio.py` | Classe `Receitas`: listar com filtros, obter, salvar (ingredientes apontam pro item da lista), favoritar, apagar |

@@ -22,6 +22,7 @@ ColumnLayout {
     function carregar(id) {
         item = itens.obter(id)
         campoNome.text = item.nome
+        campoEtiquetas.text = (item.etiquetas || []).join(", ")
         mensagem = ""
         conflitoId = 0
         confirmandoApagar = false
@@ -238,6 +239,36 @@ ColumnLayout {
                         onClicked: if (itens.salvarPadroes(d.item.id, d.categorias[seletorCategoria.currentIndex],
                                                            d.chavesLocais[seletorLocal.currentIndex], d.unidades[seletorUnidade.currentIndex],
                                                            d.medidas[seletorMedida.currentIndex])) d.avisar("Padrões salvos.", false)
+                    }
+
+                    // remédios: pra que serve (B-18)
+                    Rotulo { texto: "Pra que serve (separe por vírgula)"; Layout.topMargin: 6; visible: !!d.item.remedio }
+                    RowLayout {
+                        Layout.fillWidth: true
+                        visible: !!d.item.remedio
+                        Campo {
+                            id: campoEtiquetas
+                            Layout.fillWidth: true
+                            placeholderText: "Ex: dor de cabeça, febre"
+                            onAccepted: botaoEtiquetas.clicked()
+                        }
+                        Botao {
+                            id: botaoEtiquetas
+                            texto: "Salvar"
+                            tipo: "suave"
+                            onClicked: if (itens.salvarEtiquetas(d.item.id, campoEtiquetas.text)) {
+                                d.avisar("Pra que serve salvo.", false)
+                                campoEtiquetas.text = (itens.obter(d.item.id).etiquetas || []).join(", ")
+                            }
+                        }
+                    }
+                    Text {
+                        visible: !!d.item.remedio
+                        Layout.fillWidth: true
+                        wrapMode: Text.WordWrap
+                        text: "A busca \"o que você está sentindo?\" da botica usa isso. Só um lembrete seu, não é orientação médica."
+                        color: Tema.textoFraco
+                        font.pixelSize: Tema.fontePequena
                     }
                 }
             }

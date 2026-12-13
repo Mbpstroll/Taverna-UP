@@ -44,6 +44,7 @@ Rectangle {
         seletorLocal.currentIndex = chavesLocais.indexOf(local)
         campoValidade.definir("")
         atualizarApresentacoes("")
+        campoEtiquetas.text = ""
     }
 
     function editar(item) {
@@ -56,6 +57,7 @@ Rectangle {
         seletorLocal.currentIndex = chavesLocais.indexOf(item.local)
         campoValidade.definir(item.validade)
         atualizarApresentacoes(item.apresentacao || "")
+        campoEtiquetas.text = (item.etiquetas || []).join(", ")
         focar()
     }
 
@@ -87,7 +89,8 @@ Rectangle {
             categoria: seletorCategoria.currentText,
             local: chavesLocais[seletorLocal.currentIndex] || local,
             validade: campoValidade.iso,
-            apresentacao: mostraApresentacao && seletorApresentacao.currentIndex > 0 ? seletorApresentacao.currentText : ""
+            apresentacao: mostraApresentacao && seletorApresentacao.currentIndex > 0 ? seletorApresentacao.currentText : "",
+            etiquetas: local === "botica" ? campoEtiquetas.text : undefined
         })
         if (ok) {
             avisar(editandoId ? nome + " atualizado." : nome + " guardado!", false)
@@ -107,7 +110,12 @@ Rectangle {
     // o nome mudou (digitado ou sugestão escolhida): busca as apresentações desse remédio
     Connections {
         target: campoNome
-        function onTextChanged() { if (form.local === "botica") form.atualizarApresentacoes("") }
+        function onTextChanged() {
+            if (form.local !== "botica") return
+            form.atualizarApresentacoes("")
+            // remédio que já tem etiquetas: preenche o "pra que serve" (B-18)
+            if (form.editandoId === 0) campoEtiquetas.text = estoque.etiquetasDe(campoNome.text)
+        }
     }
 
     Connections {
@@ -197,6 +205,44 @@ Rectangle {
                 objectName: "seletorApresentacao"
                 Layout.fillWidth: true
                 model: form.apresentacoes
+            }
+        }
+
+        // botica: pra que serve (B-18), vale pra todas as caixas desse remédio
+        ColumnLayout {
+            Layout.fillWidth: true
+            spacing: 3
+            visible: form.local === "botica"
+            Rotulo { texto: "Pra que serve (opcional, separe por vírgula)" }
+            Campo {
+                id: campoEtiquetas
+                objectName: "campoEtiquetas"
+                Layout.fillWidth: true
+                placeholderText: "Ex: dor de cabeça, febre"
+                onAccepted: form.salvar()
+            }
+            Flow {
+                Layout.fillWidth: true
+                spacing: 4
+                visible: campoEtiquetas.activeFocus && sugestoesEtiqueta.count > 0
+                Repeater {
+                    id: sugestoesEtiqueta
+                    model: {
+                        const partes = campoEtiquetas.text.split(",")
+                        const ja = partes.slice(0, -1).map(t => t.trim().toLowerCase())
+                        return estoque.etiquetasUsadas(partes[partes.length - 1]).filter(e => ja.indexOf(e.toLowerCase()) < 0)
+                    }
+                    delegate: Chip {
+                        required property string modelData
+                        texto: modelData
+                        onClicked: {
+                            const partes = campoEtiquetas.text.split(",").slice(0, -1).map(t => t.trim()).filter(t => t)
+                            partes.push(modelData)
+                            campoEtiquetas.text = partes.join(", ") + ", "
+                            campoEtiquetas.forceActiveFocus()
+                        }
+                    }
+                }
             }
         }
 

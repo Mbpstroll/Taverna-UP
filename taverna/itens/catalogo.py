@@ -5,6 +5,7 @@ from ..estoque.constantes import LOCAIS
 from ..estoque.formatar import quantidade as texto_quantidade
 from .. import fotos
 from .edicao import Edicao
+from .etiquetas import Etiquetas
 from .nomes import chave, limpar, tipo_medida, variacoes
 
 PASTA_FOTOS = "ingredientes"  # fotos dos itens (nome antigo da pasta mantido)
@@ -14,7 +15,7 @@ def agora():
     return datetime.now().isoformat(timespec="seconds")
 
 
-class Catalogo(Edicao):
+class Catalogo(Edicao, Etiquetas):
     def __init__(self, banco):
         self.con = banco.con
 
@@ -167,6 +168,7 @@ class Catalogo(Edicao):
             "unidade": r["unidade"] or "", "tipoMedida": r["tipo_medida"] or "", "outrosNomes": nomes,
             "principio": r["principio_ativo"] or "",
             "fotoCartela": fotos.caminho(r["foto_cartela"], PASTA_FOTOS),
+            "etiquetas": self.etiquetas(item_id),
             "remedio": r["local"] == "botica" or bool(r["principio_ativo"]) or any(e["local"] == "botica" for e in estoque),
             "estoque": estoque, "receitas": receitas, "emUso": bool(estoque or receitas),
         }

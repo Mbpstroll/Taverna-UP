@@ -88,6 +88,8 @@ class Janela:
         dorflex = self.catalogo.achar("Dorflex")
         self.catalogo.guardar_foto_arquivo(dorflex, os.path.join(dados, "foto.jpg"))
         self.catalogo.guardar_cartela_arquivo(dorflex, os.path.join(dados, "foto2.png"))
+        self.estoque.guardar_etiquetas("Dorflex", "dor muscular, dor de cabeça")
+        self.estoque.guardar_etiquetas("Dipirona", "dor de cabeça, febre")
         # um colírio aberto há 20 dias (B-19)
         colirio = self.estoque.adicionar("Colírio Lacrifilm", "Remédios", 1, "frasco", "botica",
                                          (date.today() + timedelta(days=300)).isoformat(), "5 MG/ML SOL OFT CT FR GOT X 15 ML")

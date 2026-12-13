@@ -51,6 +51,7 @@ class Estoque:
             "dias": dias if dias is not None else 0,
             "temValidade": dias is not None,
             "prazo": prazo,
+            "etiquetas": self.catalogo.etiquetas(r["item_id"]),
             "foto": fotos.caminho(r["foto"], "ingredientes"),
             "fotoCartela": fotos.caminho(r["foto_cartela"], "ingredientes"),
         }
@@ -68,9 +69,13 @@ class Estoque:
         linhas.sort(key=lambda i: (not i["validade"], i["validade"], i["nome"].casefold()))
         return linhas
 
-    def listar(self, local, filtro="todos", busca=""):
-        """Itens de um local já filtrados + contagem por status (sem filtro)."""
+    def listar(self, local, filtro="todos", busca="", sintoma=""):
+        """Itens de um local já filtrados + contagem por status (sem filtro).
+        sintoma (B-18): só os que têm uma etiqueta "pra que serve" com esse texto."""
         todos = self.itens(local)
+        sintoma = sem_acento(sintoma)
+        if sintoma:
+            todos = [i for i in todos if any(sintoma in sem_acento(e) for e in i["etiquetas"])]
         contagem = {"total": len(todos), "vencido": 0, "vencendo": 0, "ok": 0, "conferir": 0}
         for item in todos:
             contagem[_grupo(item["status"])] += 1
@@ -158,6 +163,12 @@ class Estoque:
              (apresentacao or "").strip() or None, _agora(), item_id),
         )
         self.con.commit()
+
+    def guardar_etiquetas(self, nome, texto):
+        """Etiquetas escritas no cadastro da botica: vão pro item da lista central (valem pra todas as caixas)."""
+        item_id = self.catalogo.achar(nome)
+        if item_id:
+            self.catalogo.definir_etiquetas(item_id, texto)
 
     # ---------- aberto (B-19; pronto pra B-01 em qualquer local) ----------
     def _entrada(self, item_id):

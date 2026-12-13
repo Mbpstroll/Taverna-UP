@@ -9,6 +9,7 @@ Rectangle {
     id: linha
     property var item
     property bool destacado: false
+    property bool mostrarEtiquetas: false
     property bool confirmandoExclusao: false
     readonly property bool acabou: item && item.quantidade <= 0
 
@@ -112,6 +113,7 @@ Rectangle {
                 elide: Text.ElideRight
                 text: (linha.item.principio || linha.item.categoria) + "  ·  "
                       + formato.quantidade(linha.item.quantidade, linha.item.unidade)
+                      + (linha.mostrarEtiquetas && linha.item.etiquetas.length ? "  ·  pra " + linha.item.etiquetas.join(", ") : "")
                       + (linha.item.apresentacao ? "  ·  " + linha.item.apresentacao : "")
                 color: Tema.textoSuave
                 font.pixelSize: Tema.fontePequena + 1

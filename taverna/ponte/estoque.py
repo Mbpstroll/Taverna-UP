@@ -45,9 +45,9 @@ class PonteEstoque(QObject):
         return constantes.CATEGORIAS.get(local, ["Outros"])
 
     # ---------- leitura ----------
-    @Slot(str, str, str, result="QVariant")
-    def listar(self, local, filtro, busca):
-        r = self.estoque.listar(local, filtro or "todos", busca or "")
+    @Slot(str, str, str, str, result="QVariant")
+    def listar(self, local, filtro, busca, sintoma):
+        r = self.estoque.listar(local, filtro or "todos", busca or "", sintoma or "")
         r["itens"] = [_com_urls(i) for i in r["itens"]]
         return r
 
@@ -79,11 +79,22 @@ class PonteEstoque(QObject):
                 self.estoque.editar(item_id, *args)
             else:
                 self.estoque.adicionar(*args)
+            if d.get("etiquetas") is not None:
+                self.estoque.guardar_etiquetas(d.get("nome", ""), d.get("etiquetas"))
         except ValueError as e:
             self.erro.emit(str(e))
             return False
         self.dadosMudaram.emit()
         return True
+
+    @Slot(str, result="QVariant")
+    def etiquetasUsadas(self, texto):
+        return self.estoque.catalogo.etiquetas_usadas(texto or "")
+
+    @Slot(str, result=str)
+    def etiquetasDe(self, nome):
+        item_id = self.estoque.catalogo.achar(nome or "")
+        return ", ".join(self.estoque.catalogo.etiquetas(item_id)) if item_id else ""
 
     # ---------- aberto ----------
     @Slot(int, result="QVariant")

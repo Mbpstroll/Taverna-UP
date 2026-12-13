@@ -1,5 +1,11 @@
 # Changelog
 
+## v0.2.9 (2026-12-12): busca por sintoma na botica
+- "Pra que serve" em cada remédio (B-18): etiquetas que você escreve (dor de cabeça, febre, enjoo...), no cadastro da botica e no item aberto do livro de registros. Ficam no remédio da lista central, então valem pra todas as caixas dele
+- O cadastro sugere as etiquetas que você já usou e preenche sozinho quando o remédio já tem etiquetas
+- Campo "O que você está sentindo?" na botica: mostra só os remédios em casa marcados com aquilo (ignora acento e maiúscula), com o texto fixo "só um lembrete seu, não é orientação médica"
+- Juntar dois remédios soma as etiquetas sem repetir
+
 ## v0.2.8 (2026-12-12): "abri" na botica
 - Botão "Abri" na linha de cada remédio (B-19): pergunta quantos dias ele dura depois de aberto e já sugere um prazo comum pela apresentação (colírio 28 dias, suspensão oral 7, xarope e gotas 30, pomada ou creme 90), sempre com o aviso pra conferir a bula. Tudo editável
 - A validade que vale passa a ser a que vencer primeiro: a da caixa ou a da abertura mais o prazo. A linha mostra "aberto dd/mm · até ...", e o remédio aberto entra nos avisos e no pulsar da botica como qualquer outro item

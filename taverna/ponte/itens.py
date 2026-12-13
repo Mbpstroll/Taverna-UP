@@ -113,6 +113,10 @@ class PonteItens(QObject):
         return self._tentar(self.catalogo.definir_foto, item_id, "")
 
     @Slot(int, str, result=bool)
+    def salvarEtiquetas(self, item_id, texto):
+        return self._tentar(self.catalogo.definir_etiquetas, item_id, texto)
+
+    @Slot(int, str, result=bool)
     def trocarCartela(self, item_id, url_arquivo):
         return self._tentar(self.catalogo.guardar_cartela_arquivo, item_id, QUrl(url_arquivo).toLocalFile())
 

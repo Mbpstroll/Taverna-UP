@@ -34,6 +34,7 @@ Modal {
         painelAbrir.visible = false
         ampliar.visible = false
         filtros.limpar()
+        campoSintoma.text = ""
         formulario.limpar()
         recarregar()
         open()
@@ -41,7 +42,7 @@ Modal {
         if (destacarId) timerDestaque.restart()
     }
 
-    function recarregar() { dados = estoque.listar(local, filtros.filtro, filtros.busca) }
+    function recarregar() { dados = estoque.listar(local, filtros.filtro, filtros.busca, local === "botica" ? campoSintoma.text : "") }
 
     Timer { id: timerDestaque; interval: 2600; onTriggered: m.destacarId = 0 }
 
@@ -73,6 +74,29 @@ Modal {
             onBuscaChanged: if (m.visible) m.recarregar()
         }
 
+        // botica: busca por sintoma pelas etiquetas "pra que serve" (B-18)
+        RowLayout {
+            Layout.fillWidth: true
+            visible: m.local === "botica"
+            spacing: 10
+            Campo {
+                id: campoSintoma
+                objectName: "campoSintoma"
+                Layout.preferredWidth: 300
+                placeholderText: "O que você está sentindo?"
+                onTextChanged: if (m.visible) m.recarregar()
+            }
+            Text {
+                Layout.fillWidth: true
+                wrapMode: Text.WordWrap
+                text: campoSintoma.text
+                      ? "Remédios em casa que você marcou pra isso. Só um lembrete seu, não é orientação médica."
+                      : "Filtra pelo \"pra que serve\" que você escreveu em cada remédio. Só um lembrete seu, não é orientação médica."
+                color: Tema.textoFraco
+                font.pixelSize: Tema.fontePequena
+            }
+        }
+
         ListView {
             id: lista
             Layout.fillWidth: true
@@ -87,6 +111,7 @@ Modal {
                 required property var modelData
                 width: ListView.view.width - 12
                 item: modelData
+                mostrarEtiquetas: campoSintoma.text !== ""
                 destacado: m.destacarId === modelData.id || formulario.editandoId === modelData.id
                 onEditar: formulario.editar(modelData)
                 onVerFoto: (url, legenda) => ampliar.mostrar(url, legenda, modelData.nome)
@@ -99,9 +124,12 @@ Modal {
                 horizontalAlignment: Text.AlignHCenter
                 wrapMode: Text.WordWrap
                 visible: lista.count === 0
-                text: m.contagem.total === 0
-                      ? "Nada guardado aqui ainda.\nComece pelo campo Nome lá em cima."
-                      : "Nenhum item nesse filtro."
+                textFormat: Text.PlainText
+                text: campoSintoma.text && m.local === "botica"
+                      ? "Nenhum remédio em casa marcado pra \"" + campoSintoma.text + "\"."
+                      : m.contagem.total === 0
+                        ? "Nada guardado aqui ainda.\nComece pelo campo Nome lá em cima."
+                        : "Nenhum item nesse filtro."
                 color: Tema.textoFraco
                 font.pixelSize: Tema.fonte + 1
             }

@@ -165,5 +165,61 @@ class TestAbri(unittest.TestCase):
         self.assertEqual([i["nome"] for i in self.e.itens("botica")], ["A colírio", "B comprimido"])
 
 
+class TestEtiquetas(unittest.TestCase):
+    def setUp(self):
+        self.e = base.estoque_vazio()
+        self.c = self.e.catalogo
+
+    def tearDown(self):
+        base.fechar_tudo()
+
+    def test_separar(self):
+        from taverna.itens.etiquetas import separar
+        self.assertEqual(separar(" dor de  cabeça, febre; Febre,, "), ["dor de cabeça", "febre"])
+        self.assertEqual(len(separar(",".join(str(i) for i in range(50)))), 20)
+
+    def test_etiquetas_no_item_valem_pra_todas_as_caixas(self):
+        self.e.adicionar("Dipirona", "Remédios", 1, "caixa", "botica", dias(100))
+        self.e.adicionar("Dipirona", "Remédios", 1, "caixa", "botica", dias(300))
+        self.e.guardar_etiquetas("Dipirona", "dor de cabeça, febre")
+        self.assertEqual([i["etiquetas"] for i in self.e.itens("botica")], [["dor de cabeça", "febre"]] * 2)
+        self.assertEqual(self.c.obter(self.c.achar("Dipirona"))["etiquetas"], ["dor de cabeça", "febre"])
+
+    def test_busca_por_sintoma(self):
+        self.e.adicionar("Dipirona", "Remédios", 1, "caixa", "botica", dias(100))
+        self.e.adicionar("Dramin", "Remédios", 1, "caixa", "botica", dias(100))
+        self.e.adicionar("Soro", "Remédios", 1, "frasco", "botica", dias(100))
+        self.e.guardar_etiquetas("Dipirona", "dor de cabeça, febre")
+        self.e.guardar_etiquetas("Dramin", "enjoo")
+        nomes = lambda s: [i["nome"] for i in self.e.listar("botica", sintoma=s)["itens"]]
+        self.assertEqual(nomes("cabeca"), ["Dipirona"])
+        self.assertEqual(nomes("ENJÔO"), ["Dramin"])  # ignora acento e maiúscula
+        self.assertEqual(nomes("enjoo"), ["Dramin"])
+        self.assertEqual(nomes(""), ["Dipirona", "Dramin", "Soro"])
+        self.assertEqual(self.e.listar("botica", sintoma="febre")["contagem"]["total"], 1)
+
+    def test_etiquetas_usadas(self):
+        a = self.c.resolver("Dipirona", local="botica")
+        b = self.c.resolver("Paracetamol", local="botica")
+        self.c.definir_etiquetas(a, "febre, dor de cabeça")
+        self.c.definir_etiquetas(b, ["Febre"])
+        self.assertEqual(self.c.etiquetas_usadas()[0].lower(), "febre")
+        self.assertEqual(self.c.etiquetas_usadas("cab"), ["dor de cabeça"])
+
+    def test_juntar_soma_etiquetas_sem_repetir(self):
+        a = self.c.resolver("Dipirona", local="botica")
+        b = self.c.resolver("Novalgina", local="botica")
+        self.c.definir_etiquetas(a, "febre")
+        self.c.definir_etiquetas(b, "Febre, dor")
+        self.c.juntar(a, b, a, a)
+        self.assertEqual(sorted(e.lower() for e in self.c.etiquetas(a)), ["dor", "febre"])
+
+    def test_apagar_item_leva_as_etiquetas(self):
+        a = self.c.resolver("Dipirona", local="botica")
+        self.c.definir_etiquetas(a, "febre")
+        self.c.apagar(a)
+        self.assertEqual(self.c.con.execute("SELECT COUNT(*) FROM catalogo_etiquetas").fetchone()[0], 0)
+
+
 if __name__ == "__main__":
     unittest.main()
