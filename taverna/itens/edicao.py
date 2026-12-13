@@ -49,6 +49,7 @@ class Edicao:
         self.con.execute("UPDATE receita_ingredientes SET item_id=? WHERE item_id=?", (fica_id, sai_id))
         self.con.execute("UPDATE catalogo_nomes SET item_id=? WHERE item_id=?", (fica_id, sai_id))
         self.con.execute("UPDATE kit_itens SET item_id=? WHERE item_id=?", (fica_id, sai_id))
+        self._juntar_ligacoes(fica_id, sai_id)  # Etapa 3: "pode usar" e "tenho sempre"
         # B-02: lista de compras (se os dois estavam, fica um) e mínimo (vale o de quem fica; se não tiver, o do outro)
         self.con.execute("UPDATE OR IGNORE compras SET item_id=? WHERE item_id=?", (fica_id, sai_id))
         if fica["minimo"] is None and sai["minimo"] is not None:

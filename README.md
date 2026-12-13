@@ -50,6 +50,7 @@ A tela principal é a taverna vista de cima, com câmera fixa. Passar o mouse ac
 - Até 3 categorias por receita; dá pra criar, renomear e apagar categorias
 - Ingredientes do editor em blocos ou em lista
 - Favoritas com estrela, busca por nome ou ingrediente
+- Dá pra fazer com o que tem em casa? ✓ ou ✕ em cada receita, filtro "Dá pra fazer", cada ingrediente marcado (tem, confira, pouco, falta) e "Pôr o que falta na lista"
 
 **Livro de registros (lista central de itens)**
 - Todo item do app fica numa lista só, sem repetir. Nome e foto editados ali mudam em todo o app
@@ -57,6 +58,7 @@ A tela principal é a taverna vista de cima, com câmera fixa. Passar o mouse ac
 - Renomear guarda o nome antigo, pra não criar duplicata depois
 - Juntar dois itens escolhendo nome e foto que ficam; apagar só item sem uso
 - "Sempre ter em casa": mínimo de cada item, que alimenta a lista de compras
+- Nas receitas: "Tenho sempre, não precisa cadastrar" (água, gelo, sal) e "Pode usar no lugar" (Suco de limão pode usar Limão)
 
 ## Instalar
 
@@ -110,7 +112,7 @@ O resto do app (modais e banco) não depende da arte, então dá pra trocar a im
 
 ## Próximos passos
 
-- Etapa 3: ligar estoque e receitas ("dá pra fazer", "falta X", "vence logo, usa numa dessas" e tirar os ingredientes do estoque ao fazer uma receita)
+- Etapa 3 (em andamento): "dá pra fazer" e "falta" já entraram na v0.3.0; faltam "Fiz essa receita" (tirar os ingredientes do estoque) e "vence logo, usa numa dessas"
 - Etapa 4: o resto da lista de compras (a versão simples já existe), vídeos de tutorial salvos localmente e empacotamento em AppImage
 - Depois: cenário 3D animado no mesmo ângulo de câmera
 

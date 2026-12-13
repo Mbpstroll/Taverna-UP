@@ -31,7 +31,8 @@ def abrir_app():
     from taverna.itens import Catalogo
     from taverna.alforjes import Alforjes
     from taverna.compras import Compras
-    from taverna.ponte import PonteAlforjes, PonteCompras, PonteEstoque, PonteFormato, PonteItens, PonteReceitas
+    from taverna.cozinha import Disponibilidade
+    from taverna.ponte import PonteAlforjes, PonteCompras, PonteCozinha, PonteEstoque, PonteFormato, PonteItens, PonteReceitas
     from taverna.receitas import Receitas
     from taverna.receitas.importar import Importador
     from taverna.remedios.consulta import Remedios, preencher_principios
@@ -54,7 +55,8 @@ def abrir_app():
     ponte_formato = PonteFormato()
     receitas = Receitas(banco, catalogo)
     importador = Importador(receitas)
-    ponte_receitas = PonteReceitas(receitas, importador)
+    disponibilidade = Disponibilidade(banco)
+    ponte_receitas = PonteReceitas(receitas, importador, disponibilidade)
     ponte_itens = PonteItens(catalogo, remedios)
     # mudou algo no livro (nome, foto, juntar): estoque e receitas se atualizam
     ponte_alforjes = PonteAlforjes(Alforjes(banco))
@@ -62,9 +64,15 @@ def abrir_app():
     ponte_alforjes.dadosMudaram.connect(ponte_estoque.dadosMudaram)  # mexer no alforje muda a botica
     ponte_itens.dadosMudaram.connect(ponte_receitas.dadosMudaram)
     # lista de compras (B-02): muda quando o estoque ou o livro mudam
-    ponte_compras = PonteCompras(Compras(banco, catalogo))
+    lista_compras = Compras(banco, catalogo)
+    ponte_compras = PonteCompras(lista_compras)
     ponte_estoque.dadosMudaram.connect(ponte_compras.dadosMudaram)
     ponte_itens.dadosMudaram.connect(ponte_compras.dadosMudaram)
+    # Etapa 3: o "dá pra fazer" muda quando estoque, receitas ou livro mudam (só recebe: sem ciclo)
+    ponte_cozinha = PonteCozinha(disponibilidade, lista_compras)
+    for origem in (ponte_estoque, ponte_receitas, ponte_itens):
+        origem.dadosMudaram.connect(ponte_cozinha.mudou)
+    ponte_cozinha.comprasMudou.connect(ponte_compras.dadosMudaram)
 
     engine = QQmlApplicationEngine()
     ctx = engine.rootContext()
@@ -74,6 +82,7 @@ def abrir_app():
     ctx.setContextProperty("itens", ponte_itens)
     ctx.setContextProperty("alforjes", ponte_alforjes)
     ctx.setContextProperty("compras", ponte_compras)
+    ctx.setContextProperty("cozinha", ponte_cozinha)
     ctx.setContextProperty("versaoApp", versao())
     # O cenário fica numa pasta própria: trocar a arte (ou pelo 3D) não mexe no resto
     pasta_cena = os.path.join(APP_DIR, "assets", "scene")

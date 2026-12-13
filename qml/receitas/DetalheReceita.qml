@@ -10,6 +10,9 @@ ColumnLayout {
     id: d
     property var r: ({})
     property bool confirmandoExclusao: false
+    // Etapa 3: {estado: da|falta|vazia, faltam, ingredientes: [{estado, texto}]} na ordem da receita
+    property var disp: ({ estado: "vazia", faltam: 0, ingredientes: [] })
+    property string mensagem: ""
 
     signal voltar()
     signal editar(int receitaId)
@@ -18,6 +21,8 @@ ColumnLayout {
 
     function carregar(receitaId) {
         r = receitas.obter(receitaId)
+        disp = cozinha.detalhe(receitaId)
+        mensagem = ""
         confirmandoExclusao = false
         rolagem.ScrollBar.vertical.position = 0
     }
@@ -30,6 +35,17 @@ ColumnLayout {
             if (nova.id) d.r = nova
             else d.voltar()            // foi apagada
         }
+    }
+    Connections {
+        target: cozinha
+        function onMudou() { if (d.visible && d.r.id) d.disp = cozinha.detalhe(d.r.id) }
+    }
+    Timer { id: timerMensagem; interval: 3500; onTriggered: d.mensagem = "" }
+    function porNaLista() {
+        const n = cozinha.porNaLista(d.r.id)
+        d.mensagem = n === 0 ? "O que falta já estava na lista de compras."
+                   : n === 1 ? "1 item na lista de compras." : n + " itens na lista de compras."
+        timerMensagem.restart()
     }
     Timer { id: timerConfirma; interval: 3000; onTriggered: d.confirmandoExclusao = false }
 
@@ -124,6 +140,41 @@ ColumnLayout {
                         font.pixelSize: Tema.fonteTitulo
                         font.bold: true
                     }
+                    // Etapa 3: dá pra fazer com o que tem em casa?
+                    Rectangle {
+                        objectName: "resumoDisponivel"
+                        Layout.fillWidth: true
+                        visible: d.disp.estado !== "vazia"
+                        implicitHeight: linhaResumo.implicitHeight + 16
+                        radius: 8
+                        color: d.disp.estado === "da" ? Tema.okFundo : Tema.vencendoFundo
+                        RowLayout {
+                            id: linhaResumo
+                            anchors.fill: parent
+                            anchors.leftMargin: 12
+                            anchors.rightMargin: 8
+                            spacing: 8
+                            Text {
+                                Layout.fillWidth: true
+                                wrapMode: Text.WordWrap
+                                textFormat: Text.PlainText
+                                text: d.mensagem !== "" ? d.mensagem
+                                      : d.disp.estado === "da" ? "✓ Dá pra fazer com o que tem em casa"
+                                      : d.disp.faltam === 1 ? "Falta 1 ingrediente" : "Faltam " + d.disp.faltam + " ingredientes"
+                                color: d.disp.estado === "da" ? Tema.okTexto : Tema.vencendoTexto
+                                font.pixelSize: Tema.fonte
+                                font.bold: true
+                            }
+                            Botao {
+                                objectName: "botaoPorNaLista"
+                                visible: d.disp.faltam > 0
+                                texto: "Pôr o que falta na lista"
+                                tipo: "suave"
+                                compacto: true
+                                onClicked: d.porNaLista()
+                            }
+                        }
+                    }
                     GridLayout {
                         Layout.fillWidth: true
                         columns: Math.max(2, Math.floor(colunaIngredientes.width / 150))
@@ -133,9 +184,11 @@ ColumnLayout {
                             model: d.r.ingredientes || []
                             delegate: BlocoIngrediente {
                                 required property var modelData
+                                required property int index
                                 Layout.fillWidth: true
                                 Layout.alignment: Qt.AlignTop
                                 ingrediente: modelData
+                                disp: (d.disp.ingredientes || [])[index] || ({})
                             }
                         }
                     }

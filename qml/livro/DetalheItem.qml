@@ -248,6 +248,14 @@ ColumnLayout {
                         onAvisar: (texto, erro) => d.avisar(texto, erro)
                     }
 
+                    // Etapa 3: tenho sempre e pode usar no lugar
+                    PodeUsar {
+                        Layout.fillWidth: true
+                        visible: !d.item.remedio
+                        item: d.item
+                        onAvisar: (texto, erro) => d.avisar(texto, erro)
+                    }
+
                     // remédios: pra que serve (B-18)
                     Rotulo { texto: "Pra que serve (separe por vírgula)"; Layout.topMargin: 6; visible: !!d.item.remedio }
                     RowLayout {

@@ -1,5 +1,16 @@
 # Changelog
 
+## v0.3.0 (2026-12-13): dá pra fazer com o que tem em casa
+- Início da Etapa 3 (estoque x receitas). Conta como "tem em casa" o que está na geladeira e na despensa, com quantidade e não vencido. Botica e alforjes não contam
+- Lista de receitas: cada cartão mostra ✓ verde (dá pra fazer) ou ✕ vermelho (falta algo) na foto. Filtro novo "✓ Dá pra fazer", que combina com categoria e busca
+- Receita aberta: cada ingrediente ganha uma marca (✓ tem, ? confira, ! pouco, ✕ falta) e o motivo ("tem 30 de 60 ml", "usa Limão", "confira a quantidade", "tenho sempre"). Faixa "Dá pra fazer" ou "Faltam N" com o botão "Pôr o que falta na lista"
+- "Pôr o que falta na lista" põe na lista de compras o que falta, com a quantidade quando dá (xícara e colher entram sem quantidade). O que já está na lista é pulado
+- Livro de registros, seção "Nas receitas": "Tenho sempre, não precisa cadastrar" (água, gelo, sal contam sempre como tem) e "Pode usar no lugar" (ex: Suco de limão pode usar Limão, num sentido só)
+- Pitada, pingo, "pra decorar" e "completar" contam como "a gosto" (basta ter algum). "Suco de 1 limão" conta como 1 limão. Unidade que não converte (colher x kg) fica como "confira", sem bloquear
+- O mesmo item não conta em dobro numa receita, nem via item ligado
+- A lista de receitas se atualiza sozinha quando o estoque ou o livro mudam, e a cada 5 minutos (virada do dia)
+- Banco: esquema 9 (cópia de segurança automática antes)
+
 ## v0.2.19 (2026-12-13): lista de compras e busca rápida
 - "Sempre ter em casa" (B-02): no livro de registros, cada item pode ter um mínimo (quantidade e unidade). O app soma o que tem em todos os locais; vencido não conta, e os alforjes também não
 - Lista de compras no quadro de avisos: o que fica abaixo do mínimo entra sozinho e sai sozinho quando você repõe. Dá pra pôr item à mão (com quantidade, se quiser)

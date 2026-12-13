@@ -289,6 +289,21 @@ def _v8_compras(con):
     """)
 
 
+def _v9_cozinha(con):
+    """Etapa 3: itens parecidos ligados à mão ("Suco de limão pode usar Limão", num sentido só)
+    e "tenho sempre, não precisa cadastrar" (água, gelo, sal)."""
+    con.execute("ALTER TABLE catalogo ADD COLUMN sempre_tem INTEGER NOT NULL DEFAULT 0")
+    con.executescript("""
+    CREATE TABLE IF NOT EXISTS catalogo_pode_usar (
+        item_id INTEGER NOT NULL REFERENCES catalogo(id) ON DELETE CASCADE,
+        usa_id INTEGER NOT NULL REFERENCES catalogo(id) ON DELETE CASCADE,
+        PRIMARY KEY (item_id, usa_id),
+        CHECK (item_id != usa_id)
+    );
+    CREATE INDEX IF NOT EXISTS idx_pode_usar_usa ON catalogo_pode_usar(usa_id);
+    """)
+
+
 # (versão, função). Nunca mude uma migração já lançada: crie a próxima.
 MIGRACOES = [
     (1, _v1_sugestoes_iniciais),
@@ -299,6 +314,7 @@ MIGRACOES = [
     (6, _v6_botica),
     (7, _v7_categorias_receitas),
     (8, _v8_compras),
+    (9, _v9_cozinha),
 ]
 
 

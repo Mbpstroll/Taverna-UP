@@ -143,6 +143,25 @@ class Compras:
         self.con.commit()
         return item_id
 
+    def adicionar_itens(self, itens):
+        """Vários de uma vez pelo id (Etapa 3, "Pôr o que falta na lista"): [(item_id, quantidade ou None, unidade)].
+        Pula sem erro o que já está na lista (à mão ou pelo mínimo); um repetido não desfaz os outros.
+        Unidade que não é do estoque (xícara, colher) entra sem quantidade. Retorna quantos entraram."""
+        na_lista = {r[0] for r in self.con.execute("SELECT item_id FROM compras")}
+        na_lista |= {i["itemId"] for i in self.abaixo_do_minimo()}
+        agora, entraram = _agora(), 0
+        for item_id, qtd, unidade in itens:
+            if item_id in na_lista:
+                continue
+            if not qtd or qtd <= 0 or unidade not in UNIDADES:
+                qtd, unidade = None, None
+            self.con.execute("INSERT INTO compras(item_id,quantidade,unidade,criado_em) VALUES (?,?,?,?)",
+                             (item_id, qtd, unidade, agora))
+            na_lista.add(item_id)
+            entraram += 1
+        self.con.commit()
+        return entraram
+
     def comprei(self, item_id):
         """Tira da lista o que foi posto à mão (o automático sai quando o estoque volta ao mínimo)."""
         self.con.execute("DELETE FROM compras WHERE item_id=?", (item_id,))

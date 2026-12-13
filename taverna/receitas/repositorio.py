@@ -51,24 +51,33 @@ class Receitas:
             "temPreparo": bool((r["preparo"] or "").strip()),
         }
 
-    def listar(self, tipo, categoria=0, busca="", so_favoritas=False):
+    def listar(self, tipo, categoria=0, busca="", so_favoritas=False, estados=None, so_da_pra_fazer=False):
         """Lista resumida (sem ingredientes) + contagem por categoria (chave = id em texto).
-        categoria: id (ou nome, pra quem chama de fora da tela); 0/"" = todas."""
+        categoria: id (ou nome, pra quem chama de fora da tela); 0/"" = todas.
+        estados (Etapa 3): {receita_id: {estado, faltam}} vindo da cozinha; vai no resumo como "disponivel"
+        e alimenta o filtro e a contagem "daPraFazer"."""
         if isinstance(categoria, str):
             categoria = int(categoria) if categoria.isdigit() else (self.categorias.por_nome(tipo, categoria) if categoria else 0)
         linhas = self.con.execute("SELECT * FROM receitas WHERE tipo=? ORDER BY nome COLLATE NOCASE", (tipo,)).fetchall()
         contagem = {str(c["id"]): 0 for c in self.categorias.listar(tipo)}
         contagem["favoritas"] = 0
+        contagem["daPraFazer"] = 0
+        estados = estados or {}
         termo = sem_acento(busca)
         itens = []
         for r in linhas:
             resumo = self._resumo(r)
+            resumo["disponivel"] = estados.get(r["id"], {"estado": "vazia", "faltam": 0})
+            da_pra_fazer = resumo["disponivel"]["estado"] == "da"
+            contagem["daPraFazer"] += 1 if da_pra_fazer else 0
             for cid in resumo["categoriaIds"]:
                 contagem[str(cid)] = contagem.get(str(cid), 0) + 1
             contagem["favoritas"] += 1 if r["favorita"] else 0
             if categoria and categoria not in resumo["categoriaIds"]:
                 continue
             if so_favoritas and not r["favorita"]:
+                continue
+            if so_da_pra_fazer and not da_pra_fazer:
                 continue
             if termo and termo not in sem_acento(r["nome"]) and not self._tem_ingrediente(r["id"], termo):
                 continue

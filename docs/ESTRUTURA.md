@@ -15,11 +15,12 @@ Leia isto antes de mexer no código. Serve pra achar o arquivo certo sem abrir o
 | Arquivo | O que faz |
 |---|---|
 | `banco/conexao.py` | Abre o SQLite (`~/.local/share/taverna-up/taverna.db`, ou `TAVERNA_DB`); faz cópia de segurança antes de atualizar o esquema (guarda as 3 últimas) |
-| `banco/esquema.py` | Tabelas e migrações (v4 = lista central, v5 = remédios, v6 = botica: cartela, abri, etiquetas, alforjes, v7 = categorias de receita, v8 = mínimo e lista de compras) |
+| `banco/esquema.py` | Tabelas e migrações (v4 = lista central, v5 = remédios, v6 = botica: cartela, abri, etiquetas, alforjes, v7 = categorias de receita, v8 = mínimo e lista de compras, v9 = "pode usar" e "tenho sempre") |
 | `banco/dados_iniciais.py` | Nomes que já vêm na lista na primeira vez |
 | `itens/nomes.py` | O que conta como "o mesmo item": sem acento, maiúscula e singular/plural; tipo de medida pela unidade |
 | `itens/catalogo.py` | Classe `Catalogo` (lista central): achar sem duplicar, criar, autocompletar, listar com filtros, onde é usado |
 | `itens/etiquetas.py` | "Pra que serve" dos remédios (B-18): separar o texto digitado, guardar no item, etiquetas já usadas pro autocompletar |
+| `itens/ligacoes.py` | Etapa 3: "pode usar no lugar" (Suco de limão pode usar Limão, num sentido só; nunca ele mesmo) e "tenho sempre, não precisa cadastrar"; o juntar leva as ligações |
 | `itens/edicao.py` | Renomear (nome antigo vira outro nome), juntar, apagar (só sem uso), fotos (sua nunca é trocada pela da API; remédio tem também a da cartela), padrões |
 | `estoque/constantes.py` | Locais, categorias, unidades, `DIAS_VENCENDO`, `LOCAIS_CONFERIR` (onde item sem data fica "pra conferir"), `LOCAIS_ABRIR` (onde aparece o botão "abri") |
 | `estoque/abertura.py` | Item aberto (B-19): sugestão de prazo pela apresentação, validade que vale (caixa ou abertura + prazo, a que vencer primeiro) |
@@ -45,15 +46,19 @@ Leia isto antes de mexer no código. Serve pra achar o arquivo certo sem abrir o
 | `remedios/consulta.py` | Classe `Remedios`: busca no catálogo (um nome por remédio; nome > palavra > princípio ativo > contém), princípio ativo pelo nome, apresentações; `juntar_sugestoes` (suas primeiro, depois o catálogo) e `preencher_principios` (itens antigos da botica, roda ao abrir o app). Sem o arquivo, tudo volta vazio |
 | `remedios/arquivo.py` | Grava e lê `assets/remedios/catalogo.db` (catálogo só de leitura, separado do banco do Miguel; troca inteiro ao atualizar) |
 | `compras/repositorio.py` | Classe `Compras` (B-02): "sempre ter em casa" (mínimo no item da lista central), quanto tem em casa (soma os locais; vencido e alforje não contam), lista de compras (abaixo do mínimo entra sozinho, calculado na hora; à mão fica na tabela `compras` e sai com "Comprei" ou ao guardar no estoque) |
+| `cozinha/disponivel.py` | Etapa 3, classe `Disponibilidade`: estado de cada ingrediente (tem, confira, pouco, falta) e da receita (dá pra fazer / falta N); lê o estoque (geladeira e despensa, > 0, não vencido) uma vez e calcula todas as receitas juntas; reserva por item (mesmo item duas vezes ou via item ligado não conta em dobro); `que_faltam` pra lista de compras |
+| `cozinha/unidades.py` + `cozinha/constantes.py` | Unidade da receita pronta pra comparar ("un (só o suco)" e vazia = un; pitada, pingo, pra decorar, completar = a gosto); `LOCAIS_RECEITA` |
 | `compras/medidas.py` | Soma na unidade do mínimo: converte só g/kg e ml/L; unidades diferentes (un x caixa) não se somam |
 | `alforjes/repositorio.py` | Classe `Alforjes` (B-21): kits de viagem; colocar tira da botica, devolver/desmontar põe de volta do jeito que saiu; aviso de "vence antes da volta" e pendências pro quadro |
 | `ponte/compras.py` | Exposto pro QML como `compras`. Muda quando o estoque ou o livro mudam |
+| `ponte/cozinha.py` | Exposto pro QML como `cozinha`: `detalhe` da receita, `porNaLista`. Sinal `mudou` (recebe de estoque, receitas e livro, nunca devolve) e `comprasMudou` (ligado ao `compras.dadosMudaram`, num sentido só) |
 | `ponte/alforjes.py` | Exposto pro QML como `alforjes`. Quando muda, avisa o estoque (a botica mudou) |
 | `avisos.py` | Notificação ao ligar o PC (`main.py --avisar`) |
 | `util/texto.py` | `sem_acento` |
 
-### Banco (esquema 8)
+### Banco (esquema 9)
 - `catalogo`: a lista central (nome, chave sem acento, foto e de onde veio, foto da cartela, padrões, tipo de medida, princípio ativo e prazo depois de aberto dos remédios, mínimo do "sempre ter em casa" e a unidade dele)
+- `catalogo.sempre_tem` e `catalogo_pode_usar` (item_id, usa_id; CHECK diferente; apaga junto com qualquer um dos dois): Etapa 3
 - `compras`: o que foi posto à mão na lista de compras (um por item; os abaixo do mínimo não ficam aqui, são calculados)
 - `catalogo_etiquetas`: pra que serve cada remédio (B-18)
 - `kits` + `kit_itens`: alforjes (B-21)
@@ -77,8 +82,8 @@ Leia isto antes de mexer no código. Serve pra achar o arquivo certo sem abrir o
 | `busca/BuscaRapida.qml` | Ctrl+K (B-04): busca no estoque todo; Enter abre o local filtrado pelo nome, com o item piscando |
 | `alforjes/` | Aba "Alforjes" da botica: PainelAlforjes (lista e montar novo) e DetalheKit (o que está dentro e pegar da botica) |
 | `receitas/ModalReceitas.qml` | Livro do barman/cozinheiro; troca entre as 5 telas abaixo |
-| `receitas/PainelLista.qml` + `CartaoReceita.qml` | Busca, categorias, favoritas e os cartões |
-| `receitas/DetalheReceita.qml` + `BlocoIngrediente.qml` | Receita aberta: nome e foto à esquerda, ingredientes em grade à direita (foto ou inicial), preparo embaixo |
+| `receitas/PainelLista.qml` + `CartaoReceita.qml` | Busca, categorias, "✓ Dá pra fazer", favoritas e os cartões (selo "dá pra fazer" / "falta N" na foto); atualiza com `cozinha.mudou` e a cada 5 minutos |
+| `receitas/DetalheReceita.qml` + `BlocoIngrediente.qml` | Receita aberta: nome e foto à esquerda, ingredientes em grade à direita (foto ou inicial, marca ✓ ? ! ✕ e o texto do estado), faixa "dá pra fazer / falta N" com "Pôr o que falta na lista", preparo embaixo |
 | `receitas/EditorReceita.qml` + `EscolherCategorias.qml` | Criar/editar (foto, até 3 categorias com "+ Nova categoria", ingredientes, preparo) |
 | `receitas/IngredientesEditor.qml` + `BlocoEditarIngrediente.qml` + `LinhaIngrediente.qml` + `CampoUnidade.qml` | Ingredientes do editor em ▦ blocos (padrão) ou ☰ lista, escolha guardada (Settings "receitas"); autocompletar da lista central; foto do item no bloco (`itens.fotoDoNome`) |
 | `receitas/GerenciarCategorias.qml` + `LinhaCategoria.qml` | Botão "✎ Categorias" da lista: criar, renomear e apagar categorias (B-27) |
@@ -86,6 +91,7 @@ Leia isto antes de mexer no código. Serve pra achar o arquivo certo sem abrir o
 | `livro/ModalLivro.qml` | Livro de registros (janela do fundo); troca entre lista, item e juntar |
 | `livro/PainelItens.qml` + `CartaoItem.qml` | Busca, filtros (sem foto, sem uso, local) e os itens |
 | `livro/DetalheItem.qml` | Item aberto: renomear, foto (remédio: caixa e cartela), outros nomes, padrões, sempre ter em casa, onde é usado, apagar |
+| `livro/PodeUsar.qml` | Etapa 3, "Nas receitas": "Tenho sempre, não precisa cadastrar" e "Pode usar no lugar" (ligar com autocompletar, ✕ desliga). Não aparece em remédio |
 | `livro/SempreTer.qml` | "Sempre ter em casa" (B-02): mínimo e unidade, quanto tem agora, desligar |
 | `livro/JuntarItens.qml` | Escolher o outro item, o nome e a foto que ficam |
 
@@ -107,5 +113,5 @@ Texto vindo da internet é sempre mostrado com `textFormat: Text.PlainText`.
 
 ## Onde entra cada etapa
 - **Etapa 2 (receitas):** feita na v0.2.0
-- **Etapa 3 (estoque x receitas):** comparar pelo `item_id` (mesmo item da lista central) e converter unidades pelo `tipo_medida`
+- **Etapa 3 (estoque x receitas):** especificação no projeto (claude/especificacao-etapa-3.md). v0.3.0 = `taverna/cozinha/` (dá pra fazer / falta); v0.3.1 = "Fiz essa receita" (`cozinha/fazer.py`); v0.3.2 = "vence logo" (`cozinha/vence_logo.py`)
 - **Etapa 4 (lista de compras):** a versão simples já existe (B-02, `taverna/compras/` e `qml/quadro/ListaCompras.qml`); o resto entra em cima dela

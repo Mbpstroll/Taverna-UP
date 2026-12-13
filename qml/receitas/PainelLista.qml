@@ -10,6 +10,7 @@ ColumnLayout {
     property string tipo: "drink"
     property int categoria: 0
     property bool soFavoritas: false
+    property bool soDaPraFazer: false   // Etapa 3
     property var dados: ({ itens: [], contagem: { total: 0, favoritas: 0 } })
     property var categorias: []
 
@@ -23,22 +24,31 @@ ColumnLayout {
     function reiniciar() {
         categoria = 0
         soFavoritas = false
+        soDaPraFazer = false
         campoBusca.text = ""
         recarregar()
     }
     function recarregar() {
         categorias = receitas.categorias(tipo)
         if (categoria && !categorias.some(c => c.id === categoria)) categoria = 0   // foi apagada
-        dados = receitas.listar(tipo, categoria, campoBusca.text, soFavoritas)
+        dados = receitas.listar(tipo, categoria, campoBusca.text, soFavoritas, soDaPraFazer)
     }
 
     onVisibleChanged: if (visible) recarregar()
     onCategoriaChanged: recarregar()
     onSoFavoritasChanged: recarregar()
+    onSoDaPraFazerChanged: recarregar()
     Connections {
         target: receitas
         function onDadosMudaram() { if (p.visible) p.recarregar() }
     }
+    // Etapa 3: o estoque ou o livro mudaram (o "dá pra fazer" pode ter mudado)
+    Connections {
+        target: cozinha
+        function onMudou() { if (p.visible) p.recarregar() }
+    }
+    // virada do dia: o que venceu deixa de contar mesmo sem ninguém mexer em nada
+    Timer { interval: 5 * 60 * 1000; running: p.visible; repeat: true; onTriggered: p.recarregar() }
 
     RowLayout {
         Layout.fillWidth: true
@@ -59,8 +69,8 @@ ColumnLayout {
         spacing: 6
         Chip {
             texto: "Todas (" + p.dados.contagem.total + ")"
-            ativo: p.categoria === 0 && !p.soFavoritas
-            onClicked: { p.soFavoritas = false; p.categoria = 0 }
+            ativo: p.categoria === 0 && !p.soFavoritas && !p.soDaPraFazer
+            onClicked: { p.soFavoritas = false; p.soDaPraFazer = false; p.categoria = 0 }
         }
         Repeater {
             model: p.categorias
@@ -70,6 +80,13 @@ ColumnLayout {
                 ativo: p.categoria === modelData.id
                 onClicked: { p.soFavoritas = false; p.categoria = modelData.id }
             }
+        }
+        Chip {
+            objectName: "chipDaPraFazer"
+            texto: "✓ Dá pra fazer (" + (p.dados.contagem.daPraFazer || 0) + ")"
+            ativo: p.soDaPraFazer
+            corAtiva: Tema.ok
+            onClicked: p.soDaPraFazer = !p.soDaPraFazer
         }
         Chip {
             texto: "★ Favoritas (" + p.dados.contagem.favoritas + ")"
@@ -116,6 +133,7 @@ ColumnLayout {
             visible: grade.count === 0
             text: p.dados.contagem.total === 0
                   ? "Nenhuma receita ainda.\nCrie uma em Nova receita ou traga da internet em Importar."
+                  : p.soDaPraFazer ? "Nenhuma receita dá pra fazer com o que tem em casa agora."
                   : "Nenhuma receita nesse filtro."
             color: Tema.textoFraco
             font.pixelSize: Tema.fonte + 1

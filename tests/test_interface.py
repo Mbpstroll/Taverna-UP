@@ -459,6 +459,84 @@ class TestInterface(unittest.TestCase):
         self.j.processar()
         self.assertEqual(self.j.avisos_qml, [])
 
+    # ---------- Etapa 3 (v0.3.0): dá pra fazer / falta ----------
+    def _com_estoque_da_caipirinha(self):
+        antes = {i["id"] for i in self.j.estoque.itens()}
+        self.j.estoque_pra_caipirinha()
+
+        def desfazer():
+            for i in self.j.estoque.itens():
+                if i["id"] not in antes:
+                    self.j.estoque.remover(i["id"])
+            for nome in ("Gelo", "Água"):
+                self.j.catalogo.definir_sempre_tem(self.j.catalogo.achar(nome), False)
+            self.j.compras.con.execute("DELETE FROM compras WHERE item_id IN (SELECT id FROM catalogo WHERE nome='Cachaça')")
+            self.j.compras.con.commit()
+            self.j.pontes[0].dadosMudaram.emit()
+            self.j.processar()
+        self.addCleanup(desfazer)
+
+    def test_lista_de_receitas_com_selo_e_filtro(self):
+        self._com_estoque_da_caipirinha()
+        self.j.abrir_receitas("drink")
+        painel = self.j.objeto("PainelLista")
+        dados = self._v(painel.property("dados"))
+        disp = {i["nome"]: i["disponivel"]["estado"] for i in dados["itens"]}
+        self.assertEqual(disp, {"Caipirinha": "falta", "Limonada suíça": "da", "Negroni": "falta"})
+        self.assertEqual(dados["contagem"]["daPraFazer"], 1)
+        painel.setProperty("soDaPraFazer", True)
+        self.j.processar()
+        self.assertEqual([i["nome"] for i in self._v(painel.property("dados"))["itens"]], ["Limonada suíça"])
+        painel.setProperty("soDaPraFazer", False)
+        self.j.objeto("ModalReceitas").close()
+        self.j.processar()
+        self.assertEqual(self.j.avisos_qml, [])
+
+    def test_receita_aberta_marca_cada_ingrediente_e_poe_na_lista(self):
+        self._com_estoque_da_caipirinha()
+        self.j.abrir_receitas("drink", "detalhe", 1)
+        d = self.j.objeto("DetalheReceita")
+        disp = self._v(d.property("disp"))
+        self.assertEqual([i["estado"] for i in disp["ingredientes"]], ["tem", "confira", "pouco", "tem"])
+        botao = [o for o in self.j.todos_itens() if o.objectName() == "botaoPorNaLista" and o.property("visible")][0]
+        botao.clicked.emit()
+        self.j.processar()
+        self.assertEqual(d.property("mensagem"), "1 item na lista de compras.")
+        cachaca = [i for i in self.j.compras.listar()["itens"] if i["nome"] == "Cachaça"][0]
+        self.assertEqual(cachaca["texto"], "30 ml")
+        # guardou cachaça: a receita aberta se atualiza sozinha
+        self.j.pontes[0].salvar({"nome": "Cachaça", "categoria": "Bebidas", "quantidade": "1", "unidade": "L",
+                                 "local": "despensa", "validade": ""})
+        self.j.processar()
+        self.assertEqual(self._v(d.property("disp"))["estado"], "da")
+        self.j.objeto("ModalReceitas").close()
+        self.j.processar()
+        self.assertEqual(self.j.avisos_qml, [])
+
+    def test_livro_tenho_sempre_e_pode_usar(self):
+        from PySide6.QtCore import QMetaObject, Q_ARG
+        livro = self.j.objeto("ModalLivro")
+        suco = self.j.catalogo.resolver("Suco de limão")
+        self.j.catalogo.con.commit()
+        QMetaObject.invokeMethod(livro, "abrir")
+        QMetaObject.invokeMethod(livro, "abrirItem", Q_ARG("QVariant", suco))
+        self.j.processar()
+        try:
+            self.j.por_nome("chipSempreTem").clicked.emit()
+            self.j.processar()
+            self.assertTrue(self.j.catalogo.obter(suco)["sempreTem"])
+            self.j.por_nome("campoPodeUsar").setProperty("text", "Limão")
+            self.j.por_nome("botaoLigar").clicked.emit()
+            self.j.processar()
+            self.assertEqual([i["nome"] for i in self.j.catalogo.pode_usar(suco)], ["Limão"])
+            self.assertEqual(self.j.por_nome("campoPodeUsar").property("text"), "")
+        finally:
+            self.j.catalogo.definir_sempre_tem(suco, False)
+            self.j.catalogo.desligar(suco, self.j.catalogo.achar("Limão"))
+            livro.close()
+            self.j.processar()
+        self.assertEqual(self.j.avisos_qml, [])
+
 
 if __name__ == "__main__":
     unittest.main()

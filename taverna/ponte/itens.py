@@ -134,6 +134,19 @@ class PonteItens(QObject):
     def salvarPadroes(self, item_id, categoria, local, unidade, tipo_medida):
         return self._tentar(self.catalogo.salvar_padroes, item_id, categoria, local, unidade, tipo_medida)
 
+    # ---------- Etapa 3: pode usar no lugar e tenho sempre ----------
+    @Slot(int, str, result=bool)
+    def ligar(self, item_id, nome):
+        return self._tentar(self.catalogo.ligar, item_id, nome)
+
+    @Slot(int, int, result=bool)
+    def desligar(self, item_id, usa_id):
+        return self._tentar(self.catalogo.desligar, item_id, usa_id)
+
+    @Slot(int, bool, result=bool)
+    def definirSempreTem(self, item_id, ligado):
+        return self._tentar(self.catalogo.definir_sempre_tem, item_id, ligado)
+
     @Slot(int, str, result=bool)
     def removerNome(self, item_id, chave):
         return self._tentar(self.catalogo.remover_nome, item_id, chave)

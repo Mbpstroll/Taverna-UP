@@ -32,6 +32,28 @@ Rectangle {
             Layout.preferredHeight: width * 0.72
             fonte: c.receita.foto
 
+            // Etapa 3: dá pra fazer com o que tem em casa? Só o símbolo: ✓ verde ou ✕ vermelho
+            Rectangle {
+                objectName: "seloDisponivel"
+                readonly property var disp: c.receita.disponivel || ({ estado: "vazia", faltam: 0 })
+                visible: disp.estado !== "vazia"
+                anchors.left: parent.left
+                anchors.bottom: parent.bottom
+                anchors.margins: 6
+                width: 28
+                height: 28
+                radius: 14
+                color: disp.estado === "da" ? Tema.ok : Tema.vencido
+                border.color: "#FFF8EA"
+                border.width: 2
+                Text {
+                    anchors.centerIn: parent
+                    text: parent.disp.estado === "da" ? "✓" : "✕"
+                    color: "#FFFFFF"
+                    font.pixelSize: 15
+                    font.bold: true
+                }
+            }
             Rectangle {
                 anchors.top: parent.top
                 anchors.right: parent.right

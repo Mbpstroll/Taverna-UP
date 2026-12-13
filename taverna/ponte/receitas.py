@@ -36,9 +36,10 @@ class PonteReceitas(QObject):
     _redeBuscou = Signal(int, object, str)
     _redeBaixou = Signal(int, str, object, object, object)
 
-    def __init__(self, receitas, importador, parent=None):
+    def __init__(self, receitas, importador, disponibilidade=None, parent=None):
         super().__init__(parent)
         self.receitas = receitas
+        self.disponibilidade = disponibilidade  # Etapa 3: "dá pra fazer" na lista
         self.importador = importador
         self._ocupado = False
         self._pedido = 0          # ignora respostas de buscas antigas
@@ -96,9 +97,10 @@ class PonteReceitas(QObject):
         self.ocupadoMudou.emit()
 
     # ---------- leitura ----------
-    @Slot(str, int, str, bool, result="QVariant")
-    def listar(self, tipo, categoria, busca, soFavoritas):
-        r = self.receitas.listar(tipo, categoria, busca, soFavoritas)
+    @Slot(str, int, str, bool, bool, result="QVariant")
+    def listar(self, tipo, categoria, busca, soFavoritas, soDaPraFazer):
+        estados = self.disponibilidade.estados(tipo) if self.disponibilidade else None
+        r = self.receitas.listar(tipo, categoria, busca, soFavoritas, estados, soDaPraFazer)
         r["itens"] = [_com_urls(i) for i in r["itens"]]
         return r
 
