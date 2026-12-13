@@ -12,16 +12,15 @@ Modal {
     property var conferir: []
     property var alforje: []
     property var relatorio: ({})
-    property var paraComprar: []   // B-02
-    signal abrirLocal(string local, int itemId)
-    signal guardarItem(string local, string nome, real quantidade, string unidade)
+    property var listasAbertas: []   // resumo das listas de compras (a cesta do mercador)
+    readonly property int faltando: listasAbertas.length ? listasAbertas[0].pendentes : 0
 
     titulo: "Quadro de avisos"
     subtitulo: {
         const avisos = (vencidos.length + vencendo.length) === 0
             ? "Nenhum aviso por enquanto"
             : vencidos.length + (vencidos.length === 1 ? " vencido" : " vencidos") + "  ·  " + vencendo.length + " vencendo"
-        return avisos + (paraComprar.length ? "  ·  " + paraComprar.length + " na lista de compras" : "")
+        return avisos + (faltando ? "  ·  " + faltando + " faltando em casa" : "")
     }
     corDestaque: vencidos.length ? Tema.vencido : (vencendo.length ? Tema.vencendo : Tema.brilho)
     width: Math.min(720, parent ? parent.width * 0.9 : 720)
@@ -34,7 +33,7 @@ Modal {
         conferir = a.conferir || []
         alforje = alforjes.pendencias()
         relatorio = estoque.relatorioBoticario()
-        paraComprar = compras.listar().itens
+        listasAbertas = listas.abertas()
     }
     onAboutToShow: recarregar()
 
@@ -43,8 +42,8 @@ Modal {
         function onDadosMudaram() { if (q.visible) q.recarregar() }
     }
     Connections {
-        target: compras
-        function onDadosMudaram() { if (q.visible) q.paraComprar = compras.listar().itens }
+        target: listas
+        function onDadosMudaram() { if (q.visible) q.listasAbertas = listas.abertas() }
     }
     Connections {
         target: alforjes
@@ -66,7 +65,6 @@ Modal {
                 Layout.fillWidth: true
                 visible: q.relatorio.mostrar === true
                 dados: q.relatorio
-                onAbrir: (local, itemId) => q.abrirLocal(local, itemId)
             }
             SecaoAviso {
                 Layout.fillWidth: true
@@ -74,7 +72,6 @@ Modal {
                 status: "vencido"
                 itens: q.vencidos
                 vazio: "Nada vencido. A taverna agradece."
-                onAbrir: (local, itemId) => q.abrirLocal(local, itemId)
             }
             SecaoAviso {
                 Layout.fillWidth: true
@@ -82,7 +79,6 @@ Modal {
                 status: "vencendo"
                 itens: q.vencendo
                 vazio: "Nada vencendo nos próximos dias."
-                onAbrir: (local, itemId) => q.abrirLocal(local, itemId)
             }
             // B-21: remédio num alforje que vence antes da volta
             SecaoAviso {
@@ -92,24 +88,20 @@ Modal {
                 status: "vencendo"
                 itens: q.alforje
                 vazio: ""
-                onAbrir: (local, itemId) => q.abrirLocal("alforje", itemId)
             }
             // B-20: remédios sem data, sem cor de alerta
             SecaoAviso {
                 Layout.fillWidth: true
                 visible: q.conferir.length > 0
-                titulo: "Remédios pra conferir a data"
+                titulo: "Pra conferir a data"
                 status: "conferir"
                 itens: q.conferir
                 vazio: ""
-                onAbrir: (local, itemId) => q.abrirLocal(local, itemId)
             }
-            // B-02: abaixo do mínimo entra sozinho; dá pra pôr à mão
-            ListaCompras {
-                id: listaCompras
+            // Listas de compras: só o resumo (as listas ficam na cesta do mercador)
+            ResumoListas {
                 Layout.fillWidth: true
-                linhas: q.paraComprar
-                onGuardar: (local, nome, qtd, unidade) => q.guardarItem(local, nome, qtd, unidade)
+                listas: q.listasAbertas
             }
         }
     }

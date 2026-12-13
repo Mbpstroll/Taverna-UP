@@ -1,4 +1,5 @@
 """Abre a interface sem janela e confere os fluxos principais. Pula se não tiver PySide6."""
+import os
 import unittest
 
 try:
@@ -355,51 +356,163 @@ class TestInterface(unittest.TestCase):
             self.j.processar()
         self.assertEqual(self.j.avisos_qml, [])
 
-    # ---------- B-02: lista de compras ----------
+    # ---------- B-02 e listas salvas: lista de compras ----------
     def _v(self, valor):
         return valor.toVariant() if hasattr(valor, "toVariant") else valor
 
-    def test_lista_de_compras_no_quadro(self):
+    def test_quadro_so_mostra_o_resumo_das_listas(self):
         self.j.abrir_quadro()
         q = self.j.objeto("ModalQuadro")
-        nomes = [i["nome"] for i in self._v(q.property("paraComprar"))]
-        self.assertEqual(nomes[:2], ["Leite", "Ovos"])  # abaixo do mínimo primeiro
-        self.assertIn("Fermento", nomes)                 # posto à mão
-        self.assertIn("na lista de compras", q.property("subtitulo"))
+        abertas = self._v(q.property("listasAbertas"))
+        self.assertEqual([(l["nome"], l["resumo"]) for l in abertas],
+                         [("Faltando em casa", "3 itens"), ("Churrasco de sábado", "0 de 3 comprados")])
+        self.assertIn("3 faltando em casa", q.property("subtitulo"))
+        # sem campo nem botão de lista no quadro
+        self.assertEqual([o for o in self.j.todos_itens() if o.objectName() in ("campoCompra", "comprei_Fermento")], [])
         q.close()
         self.j.processar()
         self.assertEqual(self.j.avisos_qml, [])
 
-    def test_por_na_lista_pela_tela(self):
-        self.j.abrir_quadro()
-        q = self.j.objeto("ModalQuadro")
-        campo = self.j.por_nome("campoCompra")
-        campo.setProperty("text", "Sabão em pó")
-        self.j.por_nome("botaoPorNaLista").clicked.emit()
-        self.j.processar()
-        self.assertIn("Sabão em pó", [i["nome"] for i in self._v(q.property("paraComprar"))])
-        self.assertEqual(campo.property("text"), "")
-        self.j.compras.comprei(self.j.catalogo.achar("Sabão em pó"))
-        q.close()
-        self.j.processar()
-        self.assertEqual(self.j.avisos_qml, [])
+    def _abrir_cesta(self, nome_lista=None):
+        m = self.j.objeto("ModalListas")
+        from PySide6.QtCore import QMetaObject
+        QMetaObject.invokeMethod(m, "abrir")
+        self.j.processar(3)
+        if nome_lista:
+            lista_id = [l["id"] for l in self.j.listas.abertas() + self.j.listas.historico() if l["nome"] == nome_lista][0]
+            m.setProperty("listaAberta", lista_id)
+            self.j.processar(3)
+        return m
 
-    def test_guardar_da_lista_abre_o_cadastro_preenchido(self):
-        self.j.abrir_quadro()
-        self.j.processar(4)
-        botao = [o for o in self.j.todos_itens() if o.objectName() == "guardar_Fermento"][0]  # Repeater: fora do findChildren
-        botao.clicked.emit()
-        self.j.processar(6)
-        m = self.j.objeto("ModalEstoque")
-        self.assertTrue(m.property("visible"))
-        self.assertEqual(m.property("local"), "despensa")
-        self.assertTrue(m.property("formAberto"))
-        nome = [o for o in self.j.todos_itens(m.property("contentItem"))
-                if o.metaObject().className().startswith("CampoItem")][0]
-        self.assertEqual(nome.property("text"), "Fermento")
-        self.assertEqual(self.j.por_nome("campoValidade").property("activeFocus"), True)
+    def _botao(self, nome):
+        return [o for o in self.j.todos_itens() if o.objectName() == nome and o.property("visible")][0]
+
+    def test_cesta_no_cenario(self):
+        import json
+        with open(os.path.join(os.path.dirname(__file__), "..", "assets", "scene", "hotspots.json"), encoding="utf-8") as f:
+            hotspots = {h["id"]: h for h in json.load(f)["hotspots"]}
+        self.assertEqual(hotspots["cesta"]["action"], "listas")
+        estados = self._v(self.j.objeto("Cenario").property("estados"))
+        self.assertEqual(estados["cesta"]["status"], "vencendo")  # tem coisa faltando em casa: pulsa
+        self.assertEqual(estados["cesta"]["contagem"], 3)
+
+    def test_cesta_criar_lista_por_item_e_retirar_tudo_apaga(self):
+        m = self._abrir_cesta()
+        self.j.por_nome("campoNovaLista").setProperty("text", "Festa")
+        self.j.por_nome("botaoNovaLista").clicked.emit()
+        self.j.processar(3)
+        festa = m.property("listaAberta")
+        self.assertNotEqual(festa, 0)
+        self.j.por_nome("campoItemLista").setProperty("text", "Guaraná")
+        self._botao("botaoPorNaListaSalva").clicked.emit()
+        self.j.processar(3)
+        self.assertEqual([i["nome"] for i in self.j.listas.itens(festa)["pendentes"]], ["Guaraná"])
+        self._botao("retirar_Guaraná").clicked.emit()
+        self.j.processar(3)
+        self.assertEqual(m.property("listaAberta"), 0)   # foi apagada: volta pras listas
+        self.assertIn("foi apagada", m.property("aviso"))
+        self.assertNotIn("Festa", [l["nome"] for l in self.j.listas.abertas()])
+        self.j.catalogo.apagar(self.j.catalogo.achar("Guaraná"))
         m.close()
         self.j.processar()
+        self.assertEqual(self.j.avisos_qml, [])
+
+    def test_cesta_comprei_risca_e_conclui_com_desfazer(self):
+        lista = self.j.listas.criar("Rapidinha")
+        self.j.listas.adicionar(lista, "Biscoito", "1", "pacote")
+        self.j.listas.adicionar(lista, "Arroz", "1", "kg")
+        m = self._abrir_cesta("Rapidinha")
+        try:
+            self._botao("comprei_Biscoito").clicked.emit()
+            self.j.processar(3)
+            det = self.j.objeto("DetalheLista")
+            self.assertEqual([i["nome"] for i in self._v(det.property("dados"))["comprados"]], ["Biscoito"])
+            self.assertTrue(self._botao("desfazer_Biscoito").property("visible"))
+            self._botao("comprei_Arroz").clicked.emit()  # o último: vai pro histórico
+            self.j.processar(3)
+            self.assertEqual(det.property("mensagem"), "Lista concluída! Foi pro histórico.")
+            self.assertTrue(self._botao("desfazerConclusao").property("visible"))
+            self.assertIn("Rapidinha", [l["nome"] for l in self.j.listas.historico()])
+            antes = len([i for i in self.j.estoque.itens("despensa") if i["nome"] == "Arroz"])
+            self._botao("desfazerConclusao").clicked.emit()
+            self.j.processar(3)
+            self.assertIn("Rapidinha", [l["nome"] for l in self.j.listas.abertas()])
+            self.assertEqual(len([i for i in self.j.estoque.itens("despensa") if i["nome"] == "Arroz"]), antes - 1)
+        finally:
+            for i in self.j.estoque.itens("despensa"):
+                if i["nome"] == "Biscoito" and i["status"] == "conferir":
+                    self.j.estoque.remover(i["id"])
+            self.j.listas.apagar(lista)
+            m.close()
+            self.j.processar()
+        self.assertEqual(self.j.avisos_qml, [])
+
+    def test_cesta_mandar_da_faltando_em_casa_pra_lista(self):
+        m = self._abrir_cesta("Faltando em casa")
+        churrasco = [l["id"] for l in self.j.listas.abertas() if l["nome"] == "Churrasco de sábado"][0]
+        det = self.j.objeto("DetalheLista")
+        self.assertEqual([l["nome"] for l in self._v(det.property("outrasListas"))], ["Churrasco de sábado"])
+        self.assertFalse(self._botao("retirar_Fermento") is None)
+        linha = [o for o in self.j.todos_itens() if o.objectName() == "mandar_Fermento"][0].parentItem().parentItem()
+        linha.mandar.emit(churrasco)
+        self.j.processar(3)
+        try:
+            self.assertIn("Fermento", [i["nome"] for i in self.j.listas.itens(churrasco)["pendentes"]])
+            self.assertIn("Fermento", [i["nome"] for i in self.j.listas.itens(self.j.listas.fixa_id())["pendentes"]])
+        finally:
+            fermento = [i for i in self.j.listas.itens(churrasco)["pendentes"] if i["nome"] == "Fermento"][0]
+            self.j.listas.retirar(fermento["linhaId"])
+            m.close()
+            self.j.processar()
+        self.assertEqual(self.j.avisos_qml, [])
+
+    def test_cesta_usar_de_novo(self):
+        lista = self.j.listas.criar("Antiga")
+        self.j.listas.adicionar(lista, "Arroz", "1", "kg")
+        linha = self.j.listas.itens(lista)["pendentes"][0]["linhaId"]
+        self.j.listas.comprei(linha, self.j.estoque)
+        self.j.pontes[7].dadosMudaram.emit()
+        m = self._abrir_cesta()
+        try:
+            self._botao("usarDeNovo_Antiga").clicked.emit()
+            self.j.processar(3)
+            nova = m.property("listaAberta")
+            dados = self.j.listas.itens(nova)
+            self.assertTrue(dados["lista"]["nome"].startswith("Antiga "))
+            self.assertEqual([i["nome"] for i in dados["pendentes"]], ["Arroz"])
+        finally:
+            for l in self.j.listas.abertas() + self.j.listas.historico():
+                if l["nome"].startswith("Antiga"):
+                    self.j.listas.apagar(l["id"])
+            self.j.estoque.remover([i for i in self.j.estoque.itens("despensa")
+                                    if i["nome"] == "Arroz" and i["status"] == "conferir"][0]["id"])
+            m.close()
+            self.j.processar()
+        self.assertEqual(self.j.avisos_qml, [])
+
+    def test_formulario_nao_tem_validade(self):
+        self.j.abrir_estoque("despensa")
+        self.j.abrir_formulario()
+        form = self.j.objeto("FormularioItem")
+        chip = self.j.por_nome("chipNaoTemValidade")
+        self.assertTrue(chip.property("visible"))
+        self.j.digitar("Sal grosso")
+        chip.clicked.emit()
+        self.j.processar()
+        from PySide6.QtCore import QMetaObject
+        QMetaObject.invokeMethod(form, "salvar")
+        self.j.processar()
+        try:
+            sal = [i for i in self.j.estoque.itens("despensa") if i["nome"] == "Sal grosso"][0]
+            self.assertEqual(sal["status"], "sem")
+            self.assertTrue(sal["semValidade"])
+            self.assertFalse(form.property("semValidade"))  # limpou pro próximo
+        finally:
+            for i in self.j.estoque.itens("despensa"):
+                if i["nome"] == "Sal grosso":
+                    self.j.estoque.remover(i["id"])
+            self.j.objeto("ModalEstoque").close()
+            self.j.processar()
         self.assertEqual(self.j.avisos_qml, [])
 
     def test_sempre_ter_no_livro(self):
@@ -470,7 +583,7 @@ class TestInterface(unittest.TestCase):
                     self.j.estoque.remover(i["id"])
             for nome in ("Gelo", "Água"):
                 self.j.catalogo.definir_sempre_tem(self.j.catalogo.achar(nome), False)
-            self.j.compras.con.execute("DELETE FROM compras WHERE item_id IN (SELECT id FROM catalogo WHERE nome='Cachaça')")
+            self.j.compras.con.execute("DELETE FROM lista_itens WHERE item_id IN (SELECT id FROM catalogo WHERE nome='Cachaça')")
             self.j.compras.con.commit()
             self.j.pontes[0].dadosMudaram.emit()
             self.j.processar()
@@ -499,11 +612,24 @@ class TestInterface(unittest.TestCase):
         disp = self._v(d.property("disp"))
         self.assertEqual([i["estado"] for i in disp["ingredientes"]], ["tem", "confira", "pouco", "tem"])
         botao = [o for o in self.j.todos_itens() if o.objectName() == "botaoPorNaLista" and o.property("visible")][0]
-        botao.clicked.emit()
+        botao.clicked.emit()  # abre a escolha da lista, com a última escolhida marcada
         self.j.processar()
-        self.assertEqual(d.property("mensagem"), "1 item na lista de compras.")
-        cachaca = [i for i in self.j.compras.listar()["itens"] if i["nome"] == "Cachaça"][0]
-        self.assertEqual(cachaca["texto"], "30 ml")
+        menu = self.j.objeto("EscolherLista")
+        self.assertTrue(menu.property("visible"))
+        opcoes = [o["nome"] for o in self._v(menu.property("opcoes"))]
+        self.assertEqual(opcoes, ["Faltando em casa", "Churrasco de sábado"])
+        self.assertEqual(menu.property("ultima"), self.j.listas.fixa_id())
+        # escolhe a "Churrasco de sábado": vira a última escolhida
+        churrasco = self._v(menu.property("opcoes"))[1]["id"]
+        menu.escolhida.emit(churrasco, "Churrasco de sábado")
+        self.j.processar()
+        try:
+            self.assertEqual(d.property("mensagem"), "1 item em \"Churrasco de sábado\".")
+            cachaca = [i for i in self.j.listas.itens(churrasco)["pendentes"] if i["nome"] == "Cachaça"][0]
+            self.assertEqual(cachaca["texto"], "30 ml")
+            self.assertEqual(self.j.listas.ultima_escolhida(), churrasco)
+        finally:
+            self.j.listas.lembrar_escolhida(self.j.listas.fixa_id())
         # guardou cachaça: a receita aberta se atualiza sozinha
         self.j.pontes[0].salvar({"nome": "Cachaça", "categoria": "Bebidas", "quantidade": "1", "unidade": "L",
                                  "local": "despensa", "validade": ""})

@@ -94,14 +94,14 @@ class TestCompras(unittest.TestCase):
         self.assertEqual(s["texto"], "tem 0,5 de 2 kg")
         self.assertEqual(self.e.catalogo.obter(arroz)["minimo"], 2)
 
-    def test_manual_entra_e_comprei_tira(self):
+    def test_manual_entra_e_retirar_tira(self):
         item = self.c.adicionar("Fermento", "2", "pacote")
         itens = self.c.listar()["itens"]
         self.assertEqual(itens[0]["nome"], "Fermento")
         self.assertFalse(itens[0]["automatico"])
         self.assertEqual(itens[0]["texto"], "2 pacotes")
         self.assertTrue(self.e.catalogo.existe("Fermento"))  # item novo entra na lista central
-        self.c.comprei(item)
+        self.c.retirar(item)
         self.assertEqual(self._nomes(), [])
 
     def test_manual_sai_ao_guardar_no_estoque(self):
@@ -134,7 +134,11 @@ class TestCompras(unittest.TestCase):
         self.assertEqual(self.e.catalogo.obter(a)["minimo"], 2)
         self.assertEqual(self._nomes(), ["Café"])
 
-    def test_apagar_item_tira_da_lista(self):
+    def test_item_em_lista_aberta_nao_pode_ser_apagado(self):
+        # listas salvas: item numa lista aberta conta como uso (antes, apagar tirava da lista)
         item = self.c.adicionar("Fermento")
+        with self.assertRaises(ValueError):
+            self.e.catalogo.apagar(item)
+        self.c.retirar(item)
         self.e.catalogo.apagar(item)
         self.assertEqual(self._nomes(), [])

@@ -10,6 +10,7 @@ Rectangle {
 
     property string local: "geladeira"
     property int editandoId: 0
+    property bool semValidade: false   // "Não tem validade": sem data e sem "? conferir a data"
     property string mensagem: ""
     property bool mensagemErro: false
 
@@ -46,6 +47,7 @@ Rectangle {
         seletorCategoria.currentIndex = 0
         seletorLocal.currentIndex = chavesLocais.indexOf(local)
         campoValidade.definir("")
+        semValidade = false
         atualizarApresentacoes("")
         campoEtiquetas.text = ""
     }
@@ -58,23 +60,11 @@ Rectangle {
         seletorUnidade.currentIndex = Math.max(0, estoque.unidades.indexOf(item.unidade))
         escolherCategoria(item.categoria)
         seletorLocal.currentIndex = chavesLocais.indexOf(item.local)
-        campoValidade.definir(item.validade)
+        campoValidade.definir(item.validadeCaixa || "")
+        semValidade = item.semValidade === true
         atualizarApresentacoes(item.apresentacao || "")
         campoEtiquetas.text = (item.etiquetas || []).join(", ")
         focar()
-    }
-
-    // B-02: "Guardar" da lista de compras. Nome, quantidade e unidade já vêm; o foco vai pra validade
-    function preencher(nome, quantidade, unidade) {
-        limpar()
-        campoNome.text = nome
-        campoNome.fechar()
-        const s = itens.sugestoes(nome, local).find(x => x.nome.toLowerCase() === nome.toLowerCase())
-        if (s) aplicarConhecido(s)
-        if (quantidade > 0) campoQtd.text = formato.numero(quantidade)
-        if (unidade) seletorUnidade.currentIndex = Math.max(0, estoque.unidades.indexOf(unidade))
-        atualizarApresentacoes("")
-        campoValidade.forceActiveFocus()
     }
 
     // o +/− da linha mudou a quantidade do item que está sendo editado: o formulário acompanha
@@ -110,6 +100,7 @@ Rectangle {
             categoria: seletorCategoria.currentText,
             local: chavesLocais[seletorLocal.currentIndex] || local,
             validade: campoValidade.iso,
+            semValidade: form.semValidade && !campoValidade.iso,
             apresentacao: mostraApresentacao && seletorApresentacao.currentIndex > 0 ? seletorApresentacao.currentText : "",
             etiquetas: local === "botica" ? campoEtiquetas.text : undefined
         })
@@ -305,6 +296,14 @@ Rectangle {
                       + "Enter guarda  ·  Tab aceita a sugestão"
                 color: Tema.textoFraco
                 font.pixelSize: Tema.fontePequena
+            }
+            Chip {
+                objectName: "chipNaoTemValidade"
+                visible: campoValidade.text.trim() === ""
+                texto: (form.semValidade ? "✓ " : "") + "Não tem validade"
+                ativo: form.semValidade
+                corAtiva: Tema.ok
+                onClicked: form.semValidade = !form.semValidade
             }
             Item { Layout.fillWidth: true }
             Botao { texto: "Cancelar"; tipo: "suave"; visible: form.editandoId !== 0; onClicked: { form.limpar(); form.recolher() } }

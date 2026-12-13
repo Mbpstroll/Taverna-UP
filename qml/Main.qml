@@ -9,6 +9,7 @@ import "quadro"
 import "receitas"
 import "livro"
 import "busca"
+import "listas"
 
 ApplicationWindow {
     id: janela
@@ -23,12 +24,17 @@ ApplicationWindow {
     // estado de cada objeto do cenário, calculado no Python
     property var estados: ({})
 
-    function atualizar() { estados = estoque.estadosCenario() }
+    // a cesta do mercador pulsa quando a "Faltando em casa" tem item
+    function atualizar() { estados = Object.assign({}, estoque.estadosCenario(), listas.estadoCenario()) }
 
     Component.onCompleted: atualizar()
 
     Connections {
         target: estoque
+        function onDadosMudaram() { janela.atualizar() }
+    }
+    Connections {
+        target: listas
         function onDadosMudaram() { janela.atualizar() }
     }
 
@@ -49,6 +55,7 @@ ApplicationWindow {
             else if (hotspot.action === "quadro") modalQuadro.open()
             else if (hotspot.action === "receitas") modalReceitas.abrir(hotspot.tipo)
             else if (hotspot.action === "livro") modalLivro.abrir()
+            else if (hotspot.action === "listas") modalListas.abrir()
             else {
                 modalInfo.titulo = hotspot.label
                 modalInfo.texto = hotspot.mensagem || "Em breve."
@@ -86,16 +93,15 @@ ApplicationWindow {
     ModalEstoque { id: modalEstoque }
     ModalQuadro {
         id: modalQuadro
-        onAbrirLocal: (local, itemId) => { modalQuadro.close(); modalEstoque.abrirEm(local, itemId) }
-        onGuardarItem: (local, nome, qtd, unidade) => { modalQuadro.close(); modalEstoque.guardarNovo(local, nome, qtd, unidade) }
     }
     ModalReceitas { id: modalReceitas }
     ModalLivro { id: modalLivro }
     ModalInfo { id: modalInfo }
+    ModalListas { id: modalListas }
     BuscaRapida {
         id: buscaRapida
         onEscolhido: (local, itemId, nome) => {
-            for (const m of [modalQuadro, modalReceitas, modalLivro, modalInfo]) m.close()
+            for (const m of [modalQuadro, modalReceitas, modalLivro, modalInfo, modalListas]) m.close()
             modalEstoque.abrirBuscado(local, itemId, nome)
         }
     }

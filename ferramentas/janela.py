@@ -21,8 +21,9 @@ from taverna.estoque import Estoque  # noqa: E402
 from taverna.itens import Catalogo  # noqa: E402
 from taverna.alforjes import Alforjes  # noqa: E402
 from taverna.compras import Compras  # noqa: E402
+from taverna.compras.listas import Listas  # noqa: E402
 from taverna.cozinha import Disponibilidade  # noqa: E402
-from taverna.ponte import PonteAlforjes, PonteCompras, PonteCozinha, PonteEstoque, PonteFormato, PonteItens, PonteReceitas  # noqa: E402
+from taverna.ponte import PonteAlforjes, PonteCompras, PonteCozinha, PonteEstoque, PonteListas, PonteFormato, PonteItens, PonteReceitas  # noqa: E402
 from taverna.receitas import Receitas  # noqa: E402
 from taverna.receitas.importar import Importador  # noqa: E402
 from taverna.remedios.consulta import Remedios  # noqa: E402
@@ -62,6 +63,12 @@ class Janela:
                 self.estoque.adicionar(nome, cat, qtd, un, local, val)
         self.compras = Compras(self.banco, self.catalogo)
         self.disponibilidade = Disponibilidade(self.banco)
+        self.listas = Listas(self.banco, self.catalogo, self.compras)
+        if exemplos:  # listas salvas: "Churrasco de sábado" aberta, com itens que já existem no livro
+            churrasco = self.listas.criar("Churrasco de sábado")
+            self.listas.adicionar(churrasco, "Cerveja", "12", "lata")
+            self.listas.adicionar(churrasco, "Sal", "1", "kg")
+            self.listas.adicionar(churrasco, "Biscoito", "2", "pacote")
         if exemplos:  # B-02: leite com mínimo de 3 L (tem 2) e uma coisa posta à mão
             self.compras.definir_minimo(self.catalogo.achar("Leite"), 3, "L")
             self.compras.definir_minimo(self.catalogo.achar("Ovos"), 6, "un")
@@ -72,7 +79,8 @@ class Janela:
             self._receitas_exemplo()
         self.pontes = (PonteEstoque(self.estoque), PonteFormato(), PonteReceitas(self.receitas, self.importador, self.disponibilidade),
                        PonteItens(self.catalogo, self.remedios), PonteAlforjes(Alforjes(self.banco)),
-                       PonteCompras(self.compras), PonteCozinha(self.disponibilidade, self.compras))
+                       PonteCompras(self.compras), PonteCozinha(self.disponibilidade, self.listas),
+                       PonteListas(self.listas, self.estoque))
         self.pontes[3].dadosMudaram.connect(self.pontes[0].dadosMudaram)
         self.pontes[3].dadosMudaram.connect(self.pontes[2].dadosMudaram)
         self.pontes[4].dadosMudaram.connect(self.pontes[0].dadosMudaram)
@@ -80,7 +88,10 @@ class Janela:
         self.pontes[3].dadosMudaram.connect(self.pontes[5].dadosMudaram)
         for origem in (self.pontes[0], self.pontes[2], self.pontes[3]):
             origem.dadosMudaram.connect(self.pontes[6].mudou)
-        self.pontes[6].comprasMudou.connect(self.pontes[5].dadosMudaram)
+        for origem in (self.pontes[0], self.pontes[3], self.pontes[5]):
+            origem.dadosMudaram.connect(self.pontes[7].dadosMudaram)
+        self.pontes[7].estoqueMudou.connect(self.pontes[0].dadosMudaram)
+        self.pontes[6].comprasMudou.connect(self.pontes[7].dadosMudaram)
         self.avisos_qml = []
         self.engine = QQmlApplicationEngine()
         self.engine.warnings.connect(lambda ws: self.avisos_qml.extend(w.toString() for w in ws))
@@ -92,6 +103,7 @@ class Janela:
         ctx.setContextProperty("alforjes", self.pontes[4])
         ctx.setContextProperty("compras", self.pontes[5])
         ctx.setContextProperty("cozinha", self.pontes[6])
+        ctx.setContextProperty("listas", self.pontes[7])
         with open(os.path.join(RAIZ, "VERSION"), encoding="utf-8") as f:
             ctx.setContextProperty("versaoApp", f.read().strip())
         cena = os.path.join(RAIZ, "assets", "scene")

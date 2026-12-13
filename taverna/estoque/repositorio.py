@@ -30,8 +30,10 @@ class Estoque:
         validade, motivo = validade_efetiva(r["validade"], r["aberto_em"], r["prazo_aberto"])
         status, dias = status_validade(validade)
         prazo = texto_prazo(status, dias)
-        if status == "sem" and r["local"] in LOCAIS_CONFERIR:
-            status, prazo = "conferir", "conferir a data"  # B-20: remédio sem data fica com "?" até olhar a caixa
+        if status == "sem" and r["sem_validade"]:
+            prazo = "não tem validade"  # você marcou: não fica pra conferir
+        elif status == "sem" and r["local"] in LOCAIS_CONFERIR:
+            status, prazo = "conferir", "conferir a data"  # sem data: "?" até pôr a data ou marcar "não tem validade"
         return {
             "id": r["id"],
             "itemId": r["item_id"],
@@ -50,6 +52,7 @@ class Estoque:
             "prazoAberto": r["prazo_aberto"] or 0,
             "pelaAbertura": motivo == "abertura",
             "status": status,
+            "semValidade": bool(r["sem_validade"]),
             "dias": dias if dias is not None else 0,
             "temValidade": dias is not None,
             "prazo": prazo,
@@ -154,7 +157,7 @@ class Estoque:
             return self.remedios.principio(nome)
         return None
 
-    def adicionar(self, nome, categoria, quantidade, unidade, local, validade, apresentacao=None):
+    def adicionar(self, nome, categoria, quantidade, unidade, local, validade, apresentacao=None, sem_validade=False):
         nome = self._validar(nome, local, quantidade)
         agora = _agora()
         item_id = self.catalogo.resolver(nome, categoria=categoria, local=local, unidade=unidade,
@@ -163,26 +166,47 @@ class Estoque:
         from ..compras.repositorio import tirar_da_lista  # import aqui pra evitar ciclo
         tirar_da_lista(self.con, item_id)  # B-02: comprou e guardou, sai da lista de compras
         cur = self.con.execute(
-            """INSERT INTO itens(item_id,categoria,quantidade,unidade,local,validade,apresentacao,criado_em,atualizado_em)
-               VALUES (?,?,?,?,?,?,?,?,?)""",
+            """INSERT INTO itens(item_id,categoria,quantidade,unidade,local,validade,apresentacao,sem_validade,
+               criado_em,atualizado_em) VALUES (?,?,?,?,?,?,?,?,?,?)""",
             (item_id, categoria or "Outros", float(quantidade), unidade or "un", local, validade or None,
-             (apresentacao or "").strip() or None, agora, agora),
+             (apresentacao or "").strip() or None, 0 if validade else int(bool(sem_validade)), agora, agora),
         )
         self.con.commit()
         return cur.lastrowid
 
-    def editar(self, item_id, nome, categoria, quantidade, unidade, local, validade, apresentacao=None):
+    def editar(self, item_id, nome, categoria, quantidade, unidade, local, validade, apresentacao=None, sem_validade=False):
         nome = self._validar(nome, local, quantidade)
         # mudar o nome aqui troca o item dessa entrada; renomear o item em todo lugar é no livro de registros
         catalogo_id = self.catalogo.resolver(nome, categoria=categoria, local=local, unidade=unidade,
                                              principio_ativo=self._principio(nome, local))
         self.con.execute(
             """UPDATE itens SET item_id=?,categoria=?,quantidade=?,unidade=?,local=?,validade=?,apresentacao=?,
-               atualizado_em=? WHERE id=?""",
+               sem_validade=?,atualizado_em=? WHERE id=?""",
             (catalogo_id, categoria or "Outros", float(quantidade), unidade or "un", local, validade or None,
-             (apresentacao or "").strip() or None, _agora(), item_id),
+             (apresentacao or "").strip() or None, 0 if validade else int(bool(sem_validade)), _agora(), item_id),
         )
         self.con.commit()
+
+    def marcar_sem_validade(self, entrada_id):
+        """"Não tem validade": o item sai do "? conferir a data"."""
+        self._entrada(entrada_id)
+        self.con.execute("UPDATE itens SET sem_validade=1, atualizado_em=? WHERE id=? AND validade IS NULL",
+                         (_agora(), entrada_id))
+        self.con.commit()
+
+    def comprei(self, item_id, quantidade, unidade, local):
+        """"✓ Comprei" na lista de compras: guarda direto, sem validade (fica "? conferir a data").
+        Sem quantidade, guarda 1 na unidade padrão do item. Guardar já tira da lista. Retorna o id da entrada."""
+        from .constantes import CATEGORIAS, UNIDADES
+        r = self.con.execute("SELECT nome, categoria, unidade FROM catalogo WHERE id=?", (item_id,)).fetchone()
+        if r is None:
+            raise ValueError("Item não encontrado.")
+        if local not in LOCAIS:
+            local = "despensa"
+        if not quantidade or quantidade <= 0 or unidade not in UNIDADES:
+            quantidade, unidade = 1, (r["unidade"] if r["unidade"] in UNIDADES else "un")
+        categoria = r["categoria"] if r["categoria"] in CATEGORIAS[local] else "Outros"
+        return self.adicionar(r["nome"], categoria, quantidade, unidade, local, None)
 
     def guardar_etiquetas(self, nome, texto):
         """Etiquetas escritas no cadastro da botica: vão pro item da lista central (valem pra todas as caixas)."""

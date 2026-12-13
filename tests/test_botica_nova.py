@@ -24,10 +24,38 @@ class TestSemData(unittest.TestCase):
         self.assertEqual(item["status"], "conferir")
         self.assertEqual(item["prazo"], "conferir a data")
 
-    def test_fora_da_botica_sem_data_continua_ok(self):
+    def test_sem_data_em_qualquer_local_fica_pra_conferir(self):
+        # v0.3.1 (pedido do Miguel): vale em todos os locais, não só na botica
         self.e.adicionar("Arroz", "Grãos e massas", 1, "pacote", "despensa", None)
-        self.assertEqual(self.e.itens("despensa")[0]["status"], "sem")
+        self.assertEqual(self.e.itens("despensa")[0]["status"], "conferir")
+        self.assertEqual(self.e.listar("despensa")["contagem"]["conferir"], 1)
+
+    def test_nao_tem_validade_sai_do_conferir(self):
+        arroz = self.e.adicionar("Arroz", "Grãos e massas", 1, "pacote", "despensa", None)
+        self.e.marcar_sem_validade(arroz)
+        item = self.e.itens("despensa")[0]
+        self.assertEqual(item["status"], "sem")
+        self.assertEqual(item["prazo"], "não tem validade")
+        self.assertTrue(item["semValidade"])
         self.assertEqual(self.e.listar("despensa")["contagem"]["ok"], 1)
+        self.assertEqual(self.e.pra_conferir(), [])
+
+    def test_por_data_desliga_o_nao_tem_validade(self):
+        sal = self.e.adicionar("Sal", "Temperos", 1, "kg", "despensa", None, sem_validade=True)
+        self.assertEqual(self.e.itens("despensa")[0]["status"], "sem")
+        self.e.editar(sal, "Sal", "Temperos", 1, "kg", "despensa", dias(300))
+        self.e.editar(sal, "Sal", "Temperos", 1, "kg", "despensa", None)  # tirou a data de novo: volta pra conferir
+        self.assertEqual(self.e.itens("despensa")[0]["status"], "conferir")
+
+    def test_alforje_devolve_com_o_nao_tem_validade(self):
+        from taverna.alforjes import Alforjes
+        from types import SimpleNamespace
+        a = Alforjes(SimpleNamespace(con=self.e.con))
+        curativo = self.e.adicionar("Curativo", "Primeiros socorros", 2, "un", "botica", None, sem_validade=True)
+        kit = a.criar("Mochila")
+        a.colocar(kit, curativo)
+        a.desmontar(kit)
+        self.assertEqual(self.e.itens("botica")[0]["status"], "sem")
 
     def test_contagem_e_filtro_conferir(self):
         self.e.adicionar("Dipirona", "Remédios", 1, "caixa", "botica", None)

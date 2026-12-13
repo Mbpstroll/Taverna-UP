@@ -42,5 +42,5 @@ class PonteCompras(QObject):
         return self._tentar(self.compras.adicionar, nome, quantidade, unidade)
 
     @Slot(int)
-    def comprei(self, item_id):
-        self._tentar(self.compras.comprei, item_id)
+    def retirar(self, item_id):
+        self._tentar(self.compras.retirar, item_id)

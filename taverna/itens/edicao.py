@@ -51,7 +51,8 @@ class Edicao:
         self.con.execute("UPDATE kit_itens SET item_id=? WHERE item_id=?", (fica_id, sai_id))
         self._juntar_ligacoes(fica_id, sai_id)  # Etapa 3: "pode usar" e "tenho sempre"
         # B-02: lista de compras (se os dois estavam, fica um) e mínimo (vale o de quem fica; se não tiver, o do outro)
-        self.con.execute("UPDATE OR IGNORE compras SET item_id=? WHERE item_id=?", (fica_id, sai_id))
+        from ..compras.listas import juntar_itens  # import aqui pra evitar ciclo
+        juntar_itens(self.con, fica_id, sai_id)
         if fica["minimo"] is None and sai["minimo"] is not None:
             self.con.execute("UPDATE catalogo SET minimo=?, minimo_unidade=? WHERE id=?",
                              (sai["minimo"], sai["minimo_unidade"], fica_id))
@@ -93,6 +94,9 @@ class Edicao:
             (item_id, item_id, item_id)).fetchone()[0]
         if usos:
             raise ValueError("Esse item está sendo usado. Tire ele do estoque e das receitas antes de apagar.")
+        from ..compras.listas import em_lista_aberta  # lista aberta conta como uso; o histórico não
+        if em_lista_aberta(self.con, item_id):
+            raise ValueError("Esse item está numa lista de compras aberta. Tire ele da lista antes de apagar.")
         self.con.execute("DELETE FROM catalogo WHERE id=?", (item_id,))
         self.con.commit()
         for arquivo in (r["foto"], r["foto_cartela"]):

@@ -41,11 +41,18 @@ ColumnLayout {
         function onMudou() { if (d.visible && d.r.id) d.disp = cozinha.detalhe(d.r.id) }
     }
     Timer { id: timerMensagem; interval: 3500; onTriggered: d.mensagem = "" }
-    function porNaLista() {
-        const n = cozinha.porNaLista(d.r.id)
-        d.mensagem = n === 0 ? "O que falta já estava na lista de compras."
-                   : n === 1 ? "1 item na lista de compras." : n + " itens na lista de compras."
+    // escolhe a lista (a última escolhida vem marcada) e põe o que falta nela
+    function porNaLista(listaId, nomeLista) {
+        const n = cozinha.porNaLista(d.r.id, listaId)
+        if (n < 0) return
+        d.mensagem = n === 0 ? "O que falta já estava em \"" + nomeLista + "\"."
+                   : (n === 1 ? "1 item em \"" : n + " itens em \"") + nomeLista + "\"."
         timerMensagem.restart()
+    }
+    EscolherLista {
+        id: escolherLista
+        nomeReceita: d.r.nome || ""
+        onEscolhida: (id, nome) => d.porNaLista(id, nome)
     }
     Timer { id: timerConfirma; interval: 3000; onTriggered: d.confirmandoExclusao = false }
 
@@ -171,7 +178,7 @@ ColumnLayout {
                                 texto: "Pôr o que falta na lista"
                                 tipo: "suave"
                                 compacto: true
-                                onClicked: d.porNaLista()
+                                onClicked: escolherLista.abrirEm(this)
                             }
                         }
                     }

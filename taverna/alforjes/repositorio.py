@@ -10,7 +10,7 @@ from ..estoque.validade import status_validade, texto_prazo
 
 LOCAL_ORIGEM = "botica"
 # colunas que vão e voltam junto com o remédio (pra devolver do jeito que saiu)
-CAMPOS = ("item_id", "categoria", "unidade", "validade", "apresentacao", "aberto_em", "prazo_aberto")
+CAMPOS = ("item_id", "categoria", "unidade", "validade", "apresentacao", "aberto_em", "prazo_aberto", "sem_validade")
 
 
 def _agora():

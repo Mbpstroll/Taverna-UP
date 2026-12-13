@@ -2,6 +2,7 @@
 
     python3 ferramentas/captura.py [tela] [saida.png]
     telas: cena, hover, geladeira, despensa, botica, blocos-<local>, alforjes, quadro, compras,
+           cesta, lista, lista-concluida, faltando, escolher-lista, hover-cesta,
            drinks, comidas, receita, receita-estoque, drinks-estoque, editor, importar, livro, item, juntar, sempre-ter, busca, busca-aberta
 """
 import os
@@ -9,7 +10,7 @@ import sys
 
 sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 from ferramentas.janela import Janela  # noqa: E402
-from PySide6.QtCore import QObject, Qt  # noqa: E402
+from PySide6.QtCore import Q_ARG, QObject, Qt  # noqa: E402
 
 
 def main():
@@ -19,6 +20,11 @@ def main():
     if tela in ("geladeira", "despensa", "botica"):
         j.abrir_estoque(tela)
         j.visao("lista")
+    elif tela == "conferir-geladeira":  # v0.3.1: item sem data fora da botica
+        j.estoque.adicionar("Manteiga", "Laticínios", 1, "un", "geladeira", None)
+        j.pontes[0].dadosMudaram.emit()
+        j.abrir_estoque("geladeira")
+        j.visao("blocos")
     elif tela.startswith("blocos-"):  # blocos-geladeira, blocos-botica...
         j.abrir_estoque(tela.split("-", 1)[1])
         j.visao("blocos")
@@ -32,7 +38,7 @@ def main():
         j.abrir_quadro()
         j.rolar_quadro_ate_o_fim()
     elif tela == "sempre-ter":  # livro: leite com mínimo (B-02)
-        from PySide6.QtCore import QMetaObject, Q_ARG
+        from PySide6.QtCore import QMetaObject
         m = j.objeto("ModalLivro")
         QMetaObject.invokeMethod(m, "abrir")
         QMetaObject.invokeMethod(m, "abrirItem", Q_ARG("QVariant", j.catalogo.achar("Leite")))
@@ -61,7 +67,7 @@ def main():
         j.pontes[2].buscarOnline("drink", "mojito")
         j.esperar(1.0)
     elif tela in ("livro", "item", "juntar"):
-        from PySide6.QtCore import QMetaObject, Q_ARG
+        from PySide6.QtCore import QMetaObject
         m = j.objeto("ModalLivro")
         QMetaObject.invokeMethod(m, "abrir")
         if tela != "livro":
@@ -79,6 +85,38 @@ def main():
         j.abrir_estoque("despensa")
         j.abrir_formulario()
         j.digitar("Farinha de mandioca")
+    elif tela in ("cesta", "lista", "faltando", "lista-concluida"):  # listas de compras salvas
+        from PySide6.QtCore import QMetaObject
+        m = j.objeto("ModalListas")
+        QMetaObject.invokeMethod(m, "abrir")
+        j.processar(3)
+        if tela == "cesta":  # uma lista no histórico pra aparecer
+            antiga = j.listas.criar("Feira de domingo")
+            j.listas.adicionar(antiga, "Arroz", "5", "kg")
+            j.listas.comprei(j.listas.itens(antiga)["pendentes"][0]["linhaId"], j.estoque)
+            j.pontes[7].dadosMudaram.emit()
+        elif tela == "faltando":
+            m.setProperty("listaAberta", j.listas.fixa_id())
+        else:
+            churrasco = [l["id"] for l in j.listas.abertas() if l["nome"] == "Churrasco de sábado"][0]
+            m.setProperty("listaAberta", churrasco)
+            j.processar(3)
+            det = j.objeto("DetalheLista")
+            pend = j.listas.itens(churrasco)["pendentes"]
+            QMetaObject.invokeMethod(det, "comprar", Q_ARG("QVariant", pend[0]))
+            if tela == "lista-concluida":
+                for item in j.listas.itens(churrasco)["pendentes"]:
+                    QMetaObject.invokeMethod(det, "comprar", Q_ARG("QVariant", item))
+        j.processar(3)
+    elif tela == "escolher-lista":  # receita aberta: em qual lista pôr o que falta
+        j.estoque_pra_caipirinha()
+        j.abrir_receitas("drink", "detalhe", 1)
+        botao = [o for o in j.todos_itens() if o.objectName() == "botaoPorNaLista" and o.property("visible")][0]
+        botao.clicked.emit()
+        j.processar(3)
+    elif tela == "hover-cesta":
+        j.mover_mouse(600, 300)
+        j.mover_mouse(985, 470)
     elif tela == "hover":
         j.mover_mouse(600, 300)
         j.mover_mouse(790, 315)

@@ -8,7 +8,6 @@ Rectangle {
     id: rel
     objectName: "relatorioBoticario"
     property var dados: ({})
-    signal abrir(string local, int itemId)
 
     readonly property var vencem: dados.vencem || []
     readonly property var parados: dados.parados || []
@@ -58,7 +57,6 @@ Rectangle {
             status: "ok"
             itens: rel.vencem
             vazio: ""
-            onAbrir: (local, itemId) => rel.abrir(local, itemId)
         }
         SecaoAviso {
             Layout.fillWidth: true
@@ -67,7 +65,6 @@ Rectangle {
             status: "conferir"
             itens: rel.parados
             vazio: ""
-            onAbrir: (local, itemId) => rel.abrir(local, itemId)
         }
     }
 }

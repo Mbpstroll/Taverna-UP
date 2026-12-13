@@ -17,7 +17,8 @@ A tela principal é a taverna vista de cima, com câmera fixa. Passar o mouse ac
 | Botica | Remédios, com catálogo da CMED, "abri", busca por sintoma e alforjes de viagem |
 | Barman | Receitas de drinks (com e sem álcool, e as categorias que você criar) |
 | Cozinheiro | Receitas de comida (entrada, prato principal, sobremesa, lanche, e as que você criar) |
-| Quadro de avisos | O que venceu, o que vence logo, remédios pra conferir a data, alforjes, o relatório do boticário e a lista de compras |
+| Quadro de avisos | O que venceu, o que vence logo, o que está sem data, alforjes, o relatório do boticário e o resumo das listas de compras (só informa) |
+| Cesta do mercador | Listas de compras |
 | Livro de registros | Lista central de todos os itens do app |
 
 ## O que dá pra fazer
@@ -31,9 +32,11 @@ A tela principal é a taverna vista de cima, com câmera fixa. Passar o mouse ac
 - Aviso ao ligar o PC com o que venceu ou vence nos próximos dias
 - Busca rápida com Ctrl+K em qualquer tela: acha o item em qualquer local e abre ele piscando
 
-**Lista de compras (no quadro de avisos)**
-- Item marcado como "sempre ter em casa" no livro entra sozinho quando fica abaixo do mínimo (somando os locais; vencido não conta)
-- Dá pra pôr item à mão; "Guardar" abre o cadastro já preenchido e "✓ Comprei" tira da lista
+**Listas de compras (na Cesta do mercador)**
+- Várias listas com nome, montadas com calma; "✓ Comprei" guarda no estoque e risca, com desfazer
+- "Faltando em casa": os itens do "sempre ter em casa" entram sozinhos quando ficam abaixo do mínimo (somando os locais; vencido não conta)
+- Lista concluída vai pro histórico ("Usar de novo" cria outra igual)
+- Nas receitas, "Pôr o que falta na lista" escolhe a lista
 
 **Botica**
 - Autocompletar com o catálogo de remédios da CMED/ANVISA (offline), princípio ativo e apresentação opcional

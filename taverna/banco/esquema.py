@@ -304,6 +304,52 @@ def _v9_cozinha(con):
     """)
 
 
+def _v10_sem_validade(con):
+    """Todo item sem validade fica "? conferir a data" até ganhar a data ou ser marcado "não tem validade".
+    Vale no estoque e nos alforjes (o item volta do alforje do jeito que saiu)."""
+    con.execute("ALTER TABLE itens ADD COLUMN sem_validade INTEGER NOT NULL DEFAULT 0")
+    con.execute("ALTER TABLE kit_itens ADD COLUMN sem_validade INTEGER NOT NULL DEFAULT 0")
+
+
+def _v11_listas(con):
+    """Listas de compras salvas. A lista de hoje (tabela compras) vira a "Faltando em casa" (fixa), sem perder nada.
+    item_id fica NULL se o item for apagado do livro: o histórico continua mostrando nome_salvo."""
+    from datetime import datetime
+    agora = datetime.now().isoformat(timespec="seconds")
+    con.executescript("""
+    CREATE TABLE IF NOT EXISTS listas (
+        id INTEGER PRIMARY KEY,
+        nome TEXT NOT NULL,
+        fixa INTEGER NOT NULL DEFAULT 0,
+        criada_em TEXT NOT NULL,
+        concluida_em TEXT
+    );
+    CREATE TABLE IF NOT EXISTS lista_itens (
+        id INTEGER PRIMARY KEY,
+        lista_id INTEGER NOT NULL REFERENCES listas(id) ON DELETE CASCADE,
+        item_id INTEGER REFERENCES catalogo(id) ON DELETE SET NULL,
+        nome_salvo TEXT NOT NULL,
+        quantidade REAL,
+        unidade TEXT,
+        criado_em TEXT NOT NULL,
+        comprado_em TEXT,
+        qtd_comprada REAL,
+        un_comprada TEXT,
+        local_comprado TEXT,
+        entrada_id INTEGER,
+        marca_entrada TEXT,
+        UNIQUE (lista_id, item_id)
+    );
+    CREATE INDEX IF NOT EXISTS idx_lista_itens_item ON lista_itens(item_id);
+    """)
+    cur = con.execute("INSERT INTO listas(nome, fixa, criada_em) VALUES ('Faltando em casa', 1, ?)", (agora,))
+    fixa = cur.lastrowid
+    con.execute("""INSERT INTO lista_itens(lista_id, item_id, nome_salvo, quantidade, unidade, criado_em)
+                   SELECT ?, k.item_id, c.nome, k.quantidade, k.unidade, k.criado_em
+                   FROM compras k JOIN catalogo c ON c.id = k.item_id ORDER BY k.criado_em""", (fixa,))
+    con.execute("DROP TABLE compras")
+
+
 # (versão, função). Nunca mude uma migração já lançada: crie a próxima.
 MIGRACOES = [
     (1, _v1_sugestoes_iniciais),
@@ -315,6 +361,8 @@ MIGRACOES = [
     (7, _v7_categorias_receitas),
     (8, _v8_compras),
     (9, _v9_cozinha),
+    (10, _v10_sem_validade),
+    (11, _v11_listas),
 ]
 
 

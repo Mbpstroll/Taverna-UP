@@ -9,7 +9,6 @@ ColumnLayout {
     property string vazio: ""
     property var itens: []
     property string status: "ok"
-    signal abrir(string local, int itemId)
 
     spacing: 6
 
@@ -32,7 +31,6 @@ ColumnLayout {
             Layout.fillWidth: true
             item: modelData
             status: secao.status
-            onAbrir: secao.abrir(modelData.local, modelData.kitId || modelData.id)
         }
     }
 }

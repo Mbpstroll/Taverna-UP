@@ -3,7 +3,7 @@
 - Item com mínimo (no livro de registros) entra sozinho na lista quando o que tem em casa fica abaixo dele.
   Somando todos os locais; vencido não conta (vai pro lixo) e alforjes não contam (estão fora de casa).
   Sai sozinho quando volta ao mínimo.
-- Dá pra pôr item à mão. Sai com "Comprei" ou sozinho quando você guarda esse item no estoque.
+- As listas (a "Faltando em casa" e as com nome) ficam em listas.py; aqui ficam o mínimo e o atalho pra fixa.
 """
 from datetime import datetime
 
@@ -18,9 +18,7 @@ PASTA_FOTOS = "ingredientes"
 LOCAL_PADRAO = "despensa"
 
 
-def tirar_da_lista(con, item_id):
-    """Chamado pelo estoque ao guardar um item: o que estava na lista à mão sai. Sem commit."""
-    con.execute("DELETE FROM compras WHERE item_id=?", (item_id,))
+from .listas import tirar_da_lista  # noqa: E402,F401  (o estoque chama por aqui)
 
 
 def _agora():
@@ -77,7 +75,11 @@ class Compras:
         return {"ligado": True, "minimo": r["minimo"], "unidade": un, "tem": tem, "falta": falta, "texto": texto}
 
     # ---------- lista ----------
-    def _local(self, item_id, padrao):
+    def local_do(self, item_id, padrao=None):
+        """Onde o item é guardado: padrão do livro, senão o último local usado, senão despensa."""
+        if padrao is None:
+            r = self.con.execute("SELECT local FROM catalogo WHERE id=?", (item_id,)).fetchone()
+            padrao = r[0] if r else None
         if padrao in LOCAIS:
             return padrao
         r = self.con.execute("SELECT local FROM itens WHERE item_id=? ORDER BY atualizado_em DESC LIMIT 1",
@@ -85,7 +87,7 @@ class Compras:
         return r[0] if r else LOCAL_PADRAO
 
     def _base(self, r):
-        local = self._local(r["id"], r["local"])
+        local = self.local_do(r["id"], r["local"])
         return {"itemId": r["id"], "nome": r["nome"], "foto": fotos.caminho(r["foto"], PASTA_FOTOS),
                 "local": local, "localNome": LOCAIS[local]}
 
@@ -108,61 +110,28 @@ class Compras:
                               acabou=tem <= 1e-9, texto=texto))
         return itens
 
+    # ---------- "Faltando em casa" (a lista fixa; as outras ficam em listas.py) ----------
+    def _listas(self):
+        from .listas import Listas
+        return Listas(type("B", (), {"con": self.con})(), self.catalogo, self)
+
     def listar(self):
-        """{'itens': [automáticos primeiro, depois os que você pôs], 'total': n}"""
-        automaticos = self.abaixo_do_minimo()
-        ids = {i["itemId"] for i in automaticos}
-        manuais = []
-        for r in self.con.execute(
-                """SELECT c.*, k.quantidade AS qtd, k.unidade AS un FROM compras k JOIN catalogo c ON c.id = k.item_id
-                   ORDER BY k.criado_em, c.chave"""):
-            if r["id"] in ids:
-                continue  # já está na lista pelo mínimo
-            texto = texto_quantidade(r["qtd"], r["un"] or "un") if r["qtd"] else ""
-            manuais.append(dict(self._base(r), automatico=False, quantidade=r["qtd"] or 0,
-                                unidade=r["un"] or "", acabou=False, texto=texto))
-        itens = automaticos + manuais
+        """{'itens': [automáticos primeiro, depois os que você pôs], 'total': n} da "Faltando em casa"."""
+        listas = self._listas()
+        itens = listas.itens(listas.fixa_id())["pendentes"]
         return {"itens": itens, "total": len(itens)}
 
     def adicionar(self, nome, quantidade=None, unidade=None):
-        """Põe um item à mão (cria na lista central se for novo). Retorna o id do item."""
-        qtd = ler_numero(quantidade) if quantidade not in (None, "") else None
-        if qtd is not None and qtd <= 0:
-            raise ValueError("Quantidade inválida.")
-        if unidade and unidade not in UNIDADES:
-            raise ValueError("Unidade inválida.")
-        item_id = self.catalogo.resolver(nome, unidade=unidade or None)
-        nome_item = self.con.execute("SELECT nome FROM catalogo WHERE id=?", (item_id,)).fetchone()[0]
-        na_lista = self.con.execute("SELECT 1 FROM compras WHERE item_id=?", (item_id,)).fetchone() or \
-            any(i["itemId"] == item_id for i in self.abaixo_do_minimo())
-        if na_lista:
-            self.con.rollback()
-            raise ValueError(f"{nome_item} já está na lista.")
-        self.con.execute("INSERT INTO compras(item_id,quantidade,unidade,criado_em) VALUES (?,?,?,?)",
-                         (item_id, qtd, (unidade or None) if qtd else None, _agora()))
-        self.con.commit()
-        return item_id
+        """Põe um item à mão na "Faltando em casa". Retorna o id do item."""
+        listas = self._listas()
+        return listas.adicionar(listas.fixa_id(), nome, quantidade, unidade)
 
     def adicionar_itens(self, itens):
-        """Vários de uma vez pelo id (Etapa 3, "Pôr o que falta na lista"): [(item_id, quantidade ou None, unidade)].
-        Pula sem erro o que já está na lista (à mão ou pelo mínimo); um repetido não desfaz os outros.
-        Unidade que não é do estoque (xícara, colher) entra sem quantidade. Retorna quantos entraram."""
-        na_lista = {r[0] for r in self.con.execute("SELECT item_id FROM compras")}
-        na_lista |= {i["itemId"] for i in self.abaixo_do_minimo()}
-        agora, entraram = _agora(), 0
-        for item_id, qtd, unidade in itens:
-            if item_id in na_lista:
-                continue
-            if not qtd or qtd <= 0 or unidade not in UNIDADES:
-                qtd, unidade = None, None
-            self.con.execute("INSERT INTO compras(item_id,quantidade,unidade,criado_em) VALUES (?,?,?,?)",
-                             (item_id, qtd, unidade, agora))
-            na_lista.add(item_id)
-            entraram += 1
-        self.con.commit()
-        return entraram
+        """Vários de uma vez na "Faltando em casa" (pula o que já está). Retorna quantos entraram."""
+        listas = self._listas()
+        return listas.adicionar_itens(listas.fixa_id(), itens)
 
-    def comprei(self, item_id):
-        """Tira da lista o que foi posto à mão (o automático sai quando o estoque volta ao mínimo)."""
-        self.con.execute("DELETE FROM compras WHERE item_id=?", (item_id,))
+    def retirar(self, item_id):
+        """Tira da "Faltando em casa" o que foi posto à mão (o automático sai quando o estoque volta ao mínimo)."""
+        tirar_da_lista(self.con, item_id)
         self.con.commit()

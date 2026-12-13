@@ -99,13 +99,6 @@ Modal {
         grade.positionViewAtIndex(i, GridView.Center)
     }
 
-    // B-02: "Guardar" na lista de compras abre o local com o cadastro já preenchido
-    function guardarNovo(novoLocal, nome, quantidade, unidade) {
-        abrirEm(novoLocal, 0)
-        formAberto = true
-        Qt.callLater(() => formulario.preencher(nome, quantidade, unidade))
-    }
-
     function abrirFormulario() {
         formulario.limpar()
         formAberto = true
@@ -195,7 +188,7 @@ Modal {
                 visible: m.aba === "armario"
                 Layout.fillWidth: true
                 contagem: m.contagem
-                mostrarConferir: m.local === "botica"
+                mostrarConferir: true
                 onFiltroChanged: if (m.visible) m.recarregar()
                 onBuscaChanged: if (m.visible) m.recarregar()
             }

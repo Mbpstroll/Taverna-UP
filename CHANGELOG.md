@@ -1,5 +1,19 @@
 # Changelog
 
+## v0.3.1 (2026-12-13): listas de compras salvas e quadro só de avisos
+- Listas de compras salvas, na Cesta do mercador (mesa da direita, perto da porta): crie listas com nome (ex: "Churrasco de sábado"), monte com calma e use na hora da compra. A cesta pulsa quando falta algo em casa
+- "Faltando em casa": lista fixa com os itens do "sempre ter em casa" (entram e saem sozinhos) e o que você põe à mão. A lista de compras antiga virou ela, sem perder nada. "Mandar pra lista…" copia um item pra uma lista com nome
+- "✓ Comprei" guarda o item direto no local dele (sem validade, fica "? conferir a data") e deixa riscado na lista, com "Desfazer". "Retirar" tira da lista sem comprar
+- Quando o último item é comprado, a lista vai pro histórico ("Lista concluída · Desfazer" por alguns segundos). Se tudo for retirado sem comprar nada, ela é apagada
+- Histórico: ver, "Usar de novo" (lista nova com os mesmos itens) e apagar
+- Receitas: "Pôr o que falta na lista" pergunta em qual lista, lembrando a última escolhida, e oferece "+ Nova lista" com o nome da receita
+- Item numa lista aberta não pode ser apagado do livro (o histórico não conta)
+- Todo item sem validade, em qualquer local, fica "? conferir a data" até ganhar a data ou ser marcado "Não tem validade" (botão novo no cadastro)
+- Quadro de avisos só informa: sem "Abrir" e sem "Jogar fora"; item sem data aparece como "não tem validade"; as listas aparecem só como resumo
+- Geladeira e despensa: o campo Buscar encolhe quando a linha aperta e o filtro "? Conferir" só aparece quando tem item pra conferir
+- Correção: editar um item aberto (o "abri" da botica) salvava a data da abertura no lugar da validade da caixa
+- Banco: esquemas 10 e 11 (cópia de segurança automática antes)
+
 ## v0.3.0 (2026-12-13): dá pra fazer com o que tem em casa
 - Início da Etapa 3 (estoque x receitas). Conta como "tem em casa" o que está na geladeira e na despensa, com quantidade e não vencido. Botica e alforjes não contam
 - Lista de receitas: cada cartão mostra ✓ verde (dá pra fazer) ou ✕ vermelho (falta algo) na foto. Filtro novo "✓ Dá pra fazer", que combina com categoria e busca

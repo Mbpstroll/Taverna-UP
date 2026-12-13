@@ -26,9 +26,33 @@ class TestEstoque(unittest.TestCase):
         self.assertEqual([i["nome"] for i in r["itens"]], ["Leite"])
         self.assertEqual(r["contagem"], {"total": 3, "vencido": 1, "vencendo": 1, "ok": 1, "conferir": 0})
 
-    def test_sem_validade_conta_como_ok(self):
-        r = self.e.listar("despensa", "ok")
+    def test_sem_validade_fica_pra_conferir(self):
+        # v0.3.1: sem data = "? conferir a data" em todos os locais, até marcar "não tem validade"
+        r = self.e.listar("despensa", "conferir")
         self.assertEqual([i["nome"] for i in r["itens"]], ["Sal"])
+        self.e.marcar_sem_validade(r["itens"][0]["id"])
+        self.assertEqual([i["nome"] for i in self.e.listar("despensa", "ok")["itens"]], ["Sal"])
+
+    def test_comprei_guarda_direto_sem_validade(self):
+        from tests.base import compras_de
+        c = compras_de(self.e)
+        leite = self.e.catalogo.resolver("Leite", categoria="Laticínios", local="geladeira", unidade="L")
+        c.definir_minimo(leite, 2, "L")
+        falta = [i for i in c.listar()["itens"] if i["nome"] == "Leite"][0]
+        nova = self.e.comprei(leite, falta["quantidade"], falta["unidade"], falta["local"])
+        item = [i for i in self.e.itens("geladeira") if i["id"] == nova][0]
+        self.assertEqual((item["quantidade"], item["unidade"], item["categoria"]), (2, "L", "Laticínios"))
+        self.assertEqual(item["status"], "conferir")
+        self.assertNotIn("Leite", [i["nome"] for i in c.listar()["itens"]])
+
+    def test_comprei_a_mao_sem_quantidade(self):
+        from tests.base import compras_de
+        c = compras_de(self.e)
+        fermento = c.adicionar("Fermento")
+        self.e.comprei(fermento, 0, "", "despensa")
+        item = [i for i in self.e.itens("despensa") if i["nome"] == "Fermento"][0]
+        self.assertEqual((item["quantidade"], item["unidade"], item["categoria"]), (1, "un", "Outros"))
+        self.assertEqual(c.listar()["itens"], [])
 
     def test_busca_sem_acento(self):
         self.e.adicionar("Açúcar", "Outros", 1, "kg", "despensa", None)

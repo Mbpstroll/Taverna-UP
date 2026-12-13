@@ -89,7 +89,8 @@ class PonteEstoque(QObject):
             if validade:
                 date.fromisoformat(validade)
             args = (d.get("nome", ""), d.get("categoria", "Outros"), ler_numero(d.get("quantidade", 1)),
-                    d.get("unidade", "un"), d.get("local", ""), validade or None, d.get("apresentacao") or None)
+                    d.get("unidade", "un"), d.get("local", ""), validade or None, d.get("apresentacao") or None,
+                    bool(d.get("semValidade")))
             item_id = int(d.get("id") or 0)
             if item_id:
                 self.estoque.editar(item_id, *args)
@@ -144,6 +145,25 @@ class PonteEstoque(QObject):
     def mudarQuantidade(self, item_id, delta):
         self.estoque.mudar_quantidade(item_id, delta)
         self.dadosMudaram.emit()
+
+    @Slot(int)
+    def marcarSemValidade(self, entrada_id):
+        try:
+            self.estoque.marcar_sem_validade(entrada_id)
+        except ValueError as e:
+            self.erro.emit(str(e))
+            return
+        self.dadosMudaram.emit()
+
+    @Slot(int, float, str, str, result=bool)
+    def comprei(self, item_id, quantidade, unidade, local):
+        try:
+            self.estoque.comprei(item_id, quantidade, unidade, local)
+        except ValueError as e:
+            self.erro.emit(str(e))
+            return False
+        self.dadosMudaram.emit()
+        return True
 
     @Slot(int)
     def remover(self, item_id):

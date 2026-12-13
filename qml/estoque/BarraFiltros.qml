@@ -15,14 +15,23 @@ RowLayout {
 
     spacing: 6
 
-    Campo { id: campoBusca; Layout.preferredWidth: 220; placeholderText: "Buscar…" }
+    // encolhe quando a linha aperta (os filtros e o botão de cadastro dividem a mesma linha)
+    Campo {
+        id: campoBusca
+        Layout.fillWidth: true
+        Layout.minimumWidth: 110
+        Layout.preferredWidth: 220
+        Layout.maximumWidth: 220
+        placeholderText: "Buscar…"
+    }
     Item { Layout.preferredWidth: 6 }
     Chip { texto: "Todos (" + barra.contagem.total + ")"; ativo: barra.filtro === "todos"; onClicked: barra.filtro = "todos" }
     Chip { texto: "Vencidos (" + barra.contagem.vencido + ")"; ativo: barra.filtro === "vencido"; corAtiva: Tema.vencido; onClicked: barra.filtro = "vencido" }
     Chip { texto: "Vencendo (" + barra.contagem.vencendo + ")"; ativo: barra.filtro === "vencendo"; corAtiva: "#B07A00"; onClicked: barra.filtro = "vencendo" }
     Chip { texto: "Ok (" + barra.contagem.ok + ")"; ativo: barra.filtro === "ok"; corAtiva: Tema.ok; onClicked: barra.filtro = "ok" }
     Chip {
-        visible: barra.mostrarConferir
+        // só aparece quando tem item sem data (ou o filtro já está nele)
+        visible: barra.mostrarConferir && ((barra.contagem.conferir || 0) > 0 || barra.filtro === "conferir")
         texto: "? Conferir (" + (barra.contagem.conferir || 0) + ")"
         ativo: barra.filtro === "conferir"
         corAtiva: Tema.semTexto

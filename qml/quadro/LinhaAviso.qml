@@ -8,8 +8,6 @@ Rectangle {
     id: linha
     property var item
     property string status: "vencido"
-    property bool confirmando: false
-    signal abrir()
 
     height: 52
     radius: 8
@@ -19,7 +17,7 @@ Rectangle {
     RowLayout {
         anchors.fill: parent
         anchors.leftMargin: 14
-        anchors.rightMargin: 8
+        anchors.rightMargin: 14
         spacing: 10
         ColumnLayout {
             spacing: 1
@@ -38,18 +36,13 @@ Rectangle {
                 font.pixelSize: Tema.fontePequena + 1
             }
         }
-        Text { text: linha.item.prazo; color: Tema.textoStatus(linha.status); font.pixelSize: Tema.fonte; font.bold: true }
-        Botao { texto: "Abrir"; tipo: "suave"; compacto: true; onClicked: linha.abrir() }
-        Botao {
-            visible: linha.status === "vencido"
-            texto: linha.confirmando ? "Certeza?" : "Jogar fora"
-            tipo: "perigo"
-            compacto: true
-            onClicked: {
-                if (linha.confirmando) estoque.remover(linha.item.id)
-                else { linha.confirmando = true; timerConfirma.restart() }
-            }
+        // o quadro só informa, sem botões: "venceu ontem", "vence em 2 dias", "não tem validade"
+        Text {
+            objectName: "prazo_" + linha.item.nome
+            text: linha.item.status === "conferir" ? "não tem validade" : linha.item.prazo
+            color: Tema.textoStatus(linha.status)
+            font.pixelSize: Tema.fonte
+            font.bold: true
         }
     }
-    Timer { id: timerConfirma; interval: 3000; onTriggered: linha.confirmando = false }
 }
