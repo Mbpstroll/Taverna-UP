@@ -1,5 +1,10 @@
 # Changelog
 
+## v0.2.14 (2026-12-12): cadastro numa linha só
+- Validade foi pra mesma linha de Nome, Qtd., Unidade e Categoria (o Nome ficou mais estreito pra caber)
+- Saíram os atalhos de validade (+3 dias, +7 dias... e "Sem validade"): é só digitar a data. Campo vazio continua sendo "sem validade"
+- O prazo ("Vence em 3 meses") aparece embaixo, ao lado de "Enter guarda", enquanto você digita a data
+
 ## v0.2.13 (2026-12-12): botão de cadastro no lugar certo
 - "+ Guardar item novo" saiu da fileira própria: na geladeira e na despensa fica na linha do Buscar e dos filtros, à direita; na botica fica na linha das abas Armário/Alforjes (a linha dos filtros já tem um a mais, o "? Conferir")
 - Correção: o nome do item às vezes aparecia cortado com "…" (ex: "Dipiro…") por causa de arredondamento da largura; agora arredonda pra cima

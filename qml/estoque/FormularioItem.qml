@@ -209,7 +209,18 @@ Rectangle {
             ColumnLayout {
                 spacing: 3
                 Rotulo { texto: "Categoria" }
-                Seletor { id: seletorCategoria; Layout.preferredWidth: 190; model: form.categoriasLocal }
+                Seletor { id: seletorCategoria; Layout.preferredWidth: 170; model: form.categoriasLocal }
+            }
+            // validade na mesma linha; vazio = sem validade (sem atalhos: digita a data)
+            ColumnLayout {
+                spacing: 3
+                Rotulo { texto: "Validade" }
+                CampoValidade {
+                    id: campoValidade
+                    objectName: "campoValidade"
+                    Layout.preferredWidth: 124
+                    onAccepted: form.salvar()
+                }
             }
         }
 
@@ -267,35 +278,6 @@ Rectangle {
         RowLayout {
             Layout.fillWidth: true
             spacing: 8
-            ColumnLayout {
-                spacing: 3
-                Rotulo { texto: "Validade" }
-                CampoValidade {
-                    id: campoValidade
-                    objectName: "campoValidade"
-                    Layout.preferredWidth: 130
-                    onAccepted: form.salvar()
-                }
-            }
-            ColumnLayout {
-                spacing: 3
-                Layout.fillWidth: true
-                Rotulo {
-                    texto: { const t = formato.prazo(campoValidade.iso); return t.charAt(0).toUpperCase() + t.slice(1) }
-                    cor: campoValidade.iso ? Tema.textoSuave : Tema.textoFraco
-                }
-                AtalhosValidade {
-                    Layout.fillWidth: true
-                    iso: campoValidade.iso
-                    vazio: campoValidade.text === ""
-                    onEscolhido: novo => campoValidade.definir(novo)
-                }
-            }
-        }
-
-        RowLayout {
-            Layout.fillWidth: true
-            spacing: 8
             Rotulo { texto: "Guardar em"; visible: form.editandoId !== 0 }
             Seletor {
                 id: seletorLocal
@@ -305,7 +287,9 @@ Rectangle {
             }
             Text {
                 visible: form.editandoId === 0
-                text: "Enter guarda  ·  Tab aceita a sugestão"
+                // o prazo aparece aqui enquanto digita a data ("Vence em 20 dias")
+                text: (campoValidade.iso ? (t => t.charAt(0).toUpperCase() + t.slice(1))(formato.prazo(campoValidade.iso)) + "  ·  " : "")
+                      + "Enter guarda  ·  Tab aceita a sugestão"
                 color: Tema.textoFraco
                 font.pixelSize: Tema.fontePequena
             }
