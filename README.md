@@ -17,7 +17,7 @@ A tela principal é a taverna vista de cima, com câmera fixa. Passar o mouse ac
 | Botica | Remédios, com catálogo da CMED, "abri", busca por sintoma e alforjes de viagem |
 | Barman | Receitas de drinks (com e sem álcool) |
 | Cozinheiro | Receitas de comida (entrada, prato principal, sobremesa, lanche) |
-| Quadro de avisos | O que venceu, o que vence logo, remédios pra conferir a data e alforjes |
+| Quadro de avisos | O que venceu, o que vence logo, remédios pra conferir a data, alforjes e o relatório do boticário |
 | Livro de registros | Lista central de todos os itens do app |
 
 ## O que dá pra fazer
@@ -36,6 +36,7 @@ A tela principal é a taverna vista de cima, com câmera fixa. Passar o mouse ac
 - Foto da caixa e da cartela
 - Botão "Abri": sugere quanto tempo o remédio dura depois de aberto e passa a valer a validade que vencer primeiro
 - "Pra que serve" em cada remédio e busca por "O que você está sentindo?" (só um lembrete seu, não é orientação médica)
+- Relatório do boticário: nos primeiros dias do mês, o quadro mostra o que vence até o fim do mês seguinte e o que está parado há 6 meses ou mais
 - Alforjes: kits de viagem que tiram os remédios da botica e devolvem do jeito que saíram, com aviso do que vence antes da volta
 
 **Receitas (barman e cozinheiro)**

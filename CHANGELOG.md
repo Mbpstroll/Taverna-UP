@@ -1,5 +1,12 @@
 # Changelog
 
+## v0.2.17 (2026-12-12): relatório do boticário
+- Relatório do boticário (B-24): nos primeiros 7 dias de cada mês, o quadro de avisos abre com um resumo da botica. Mostra o que vence até o fim do mês seguinte (fora o que já aparece em "Vencidos" e "Vencendo") e os remédios parados há 6 meses ou mais, sem nenhuma mudança
+- Botão "Visto" esconde o relatório até o mês seguinte. Se não tiver nada pra mostrar, ele nem aparece
+- Remédios que estão nos alforjes ficam de fora, porque já têm o aviso de "vence antes da volta"
+- "Abrir" em cada remédio leva direto pra ele na botica
+- README reescrito com tudo o que o app faz hoje
+
 ## v0.2.16 (2026-12-12): lista ou blocos por local
 - A escolha entre lista e blocos agora é de cada local: mudar a geladeira não muda a despensa nem a botica. Cada uma fica guardada
 - O padrão passou a ser blocos nos três (inclusive pra quem já tinha escolhido na v0.2.15, porque a preferência antiga valia pra tudo)

@@ -1,4 +1,4 @@
-// Quadro de avisos: o que venceu e o que vence logo
+// Quadro de avisos: o que venceu, o que vence logo e o relatório do boticário
 import QtQuick
 import QtQuick.Controls
 import QtQuick.Layouts
@@ -11,6 +11,7 @@ Modal {
     property var vencendo: []
     property var conferir: []
     property var alforje: []
+    property var relatorio: ({})
     signal abrirLocal(string local, int itemId)
 
     titulo: "Quadro de avisos"
@@ -27,6 +28,7 @@ Modal {
         vencendo = a.vencendo
         conferir = a.conferir || []
         alforje = alforjes.pendencias()
+        relatorio = estoque.relatorioBoticario()
     }
     onAboutToShow: recarregar()
 
@@ -49,6 +51,13 @@ Modal {
             width: parent.width
             spacing: 22
 
+            // B-24: aparece nos primeiros dias do mês, até marcar "Visto"
+            RelatorioBoticario {
+                Layout.fillWidth: true
+                visible: q.relatorio.mostrar === true
+                dados: q.relatorio
+                onAbrir: (local, itemId) => q.abrirLocal(local, itemId)
+            }
             SecaoAviso {
                 Layout.fillWidth: true
                 titulo: "Vencidos"

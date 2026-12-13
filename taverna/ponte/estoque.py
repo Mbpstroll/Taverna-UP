@@ -60,6 +60,18 @@ class PonteEstoque(QObject):
         vencidos, vencendo = self.estoque.alertas()
         return {"vencidos": vencidos, "vencendo": vencendo, "conferir": self.estoque.pra_conferir()}
 
+    @Slot(result="QVariant")
+    def relatorioBoticario(self):
+        r = self.estoque.relatorio_boticario()
+        r["vencem"] = [_com_urls(i) for i in r["vencem"]]
+        r["parados"] = [_com_urls(i) for i in r["parados"]]
+        return r
+
+    @Slot()
+    def marcarRelatorioVisto(self):
+        self.estoque.marcar_relatorio_visto()
+        self.dadosMudaram.emit()
+
     @Slot(str, str, result="QVariant")
     def sugestoes(self, texto, local):
         return self.estoque.catalogo.sugestoes(texto, local or None)

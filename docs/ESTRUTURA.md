@@ -23,6 +23,7 @@ Leia isto antes de mexer no código. Serve pra achar o arquivo certo sem abrir o
 | `itens/edicao.py` | Renomear (nome antigo vira outro nome), juntar, apagar (só sem uso), fotos (sua nunca é trocada pela da API; remédio tem também a da cartela), padrões |
 | `estoque/constantes.py` | Locais, categorias, unidades, `DIAS_VENCENDO`, `LOCAIS_CONFERIR` (onde item sem data fica "pra conferir"), `LOCAIS_ABRIR` (onde aparece o botão "abri") |
 | `estoque/abertura.py` | Item aberto (B-19): sugestão de prazo pela apresentação, validade que vale (caixa ou abertura + prazo, a que vencer primeiro) |
+| `estoque/relatorio.py` | Relatório do boticário (B-24): o que vence até o fim do mês seguinte, o que está parado há 6 meses, quando mostrar (primeiros 7 dias do mês, até marcar "Visto", guardado na tabela `meta`) |
 | `estoque/validade.py` | Status (vencido/vencendo/ok), texto do prazo, atalhos, leitura de datas digitadas |
 | `estoque/repositorio.py` | Classe `Estoque`: entradas do estoque (apontam pro item da lista), filtros, estados do cenário, alertas, `pra_conferir` (remédio sem data), abrir / desfazer abertura, filtro por sintoma |
 | `estoque/formatar.py` | Números e quantidades em texto ("6 latas", "2,5") |
@@ -65,7 +66,7 @@ Leia isto antes de mexer no código. Serve pra achar o arquivo certo sem abrir o
 | `ui/MarcaItem.qml`, `ui/EtiquetaNovo.qml` | Foto do item ou inicial; etiqueta "item novo" |
 | `cenario/` | Imagem + contornos clicáveis (lê `assets/scene/hotspots.json`) |
 | `estoque/` | ModalEstoque (visão lista ou blocos, guardada com Settings; na botica: abas Armário e Alforjes, busca por sintoma), CartaoItem (bloco), ControleQuantidade (− quantidade +), FormularioItem (na botica: apresentação opcional), CampoValidade, BarraFiltros, LinhaItem (remédio: princípio ativo, apresentação, fotos, "abri"), PainelAbrir |
-| `quadro/` | Quadro de avisos (ModalQuadro, SecaoAviso, LinhaAviso): vencidos, vencendo, alforjes, remédios pra conferir |
+| `quadro/` | Quadro de avisos (ModalQuadro, SecaoAviso, LinhaAviso): vencidos, vencendo, alforjes, remédios pra conferir; RelatorioBoticario (B-24) no topo, no começo do mês |
 | `alforjes/` | Aba "Alforjes" da botica: PainelAlforjes (lista e montar novo) e DetalheKit (o que está dentro e pegar da botica) |
 | `receitas/ModalReceitas.qml` | Livro do barman/cozinheiro; troca entre as 4 telas abaixo |
 | `receitas/PainelLista.qml` + `CartaoReceita.qml` | Busca, categorias, favoritas e os cartões |

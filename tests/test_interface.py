@@ -244,6 +244,32 @@ class TestInterface(unittest.TestCase):
         self.j.objeto("ModalEstoque").close()
         self.assertEqual(self.j.avisos_qml, [])
 
+    def test_relatorio_boticario_no_quadro(self):
+        """B-24: aparece no começo do mês e some ao marcar "Visto"."""
+        from datetime import date, timedelta
+        from unittest import mock
+        from taverna.estoque import relatorio
+        hoje = date.today().replace(day=2)
+        item = self.j.estoque.adicionar("Loratadina", "Remédios", 1, "caixa", "botica",
+                                        (hoje + timedelta(days=20)).isoformat())
+        try:
+            with mock.patch.object(relatorio, "hoje_", return_value=hoje):
+                self.j.abrir_quadro()
+                rel = self.j.por_nome("relatorioBoticario")
+                self.assertTrue(rel.property("visible"))
+                nomes = [i["nome"] for i in rel.property("vencem").toVariant()] \
+                    if hasattr(rel.property("vencem"), "toVariant") else [i["nome"] for i in rel.property("vencem")]
+                self.assertIn("Loratadina", nomes)
+                self.j.por_nome("botaoRelatorioVisto").clicked.emit()
+                self.j.processar()
+                self.assertFalse(rel.property("visible"))
+                self.j.objeto("ModalQuadro").close()
+        finally:
+            self.j.estoque.remover(item)
+            self.j.estoque.con.execute("DELETE FROM meta WHERE chave=?", (relatorio.CHAVE_VISTO,))
+            self.j.processar()
+        self.assertEqual(self.j.avisos_qml, [])
+
 
 if __name__ == "__main__":
     unittest.main()

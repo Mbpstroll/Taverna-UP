@@ -3,6 +3,7 @@ from datetime import datetime
 
 from .. import fotos
 from ..util.texto import sem_acento
+from . import relatorio
 from .abertura import sugerir_prazo, validade_efetiva, validar_prazo
 from .constantes import LOCAIS, LOCAIS_CONFERIR
 from .validade import status_validade, texto_prazo
@@ -45,6 +46,7 @@ class Estoque:
             "validade": validade or "",
             "validadeCaixa": r["validade"] or "",
             "abertoEm": r["aberto_em"] or "",
+            "atualizadoEm": r["atualizado_em"] or "",
             "prazoAberto": r["prazo_aberto"] or 0,
             "pelaAbertura": motivo == "abertura",
             "status": status,
@@ -100,6 +102,18 @@ class Estoque:
     def pra_conferir(self):
         """Remédios sem data (B-20): vão numa seção própria do quadro, sem cor de alerta e sem pulsar a botica."""
         return [item for item in self.itens() if item["status"] == "conferir"]
+
+    def relatorio_boticario(self, hoje=None):
+        """B-24: relatório do mês da botica, com 'mostrar' (primeiros dias do mês e ainda não visto)."""
+        r = relatorio.montar(self.itens("botica"), hoje)
+        linha = self.con.execute("SELECT valor FROM meta WHERE chave=?", (relatorio.CHAVE_VISTO,)).fetchone()
+        r["mostrar"] = relatorio.deve_mostrar(r, linha[0] if linha else None, hoje)
+        return r
+
+    def marcar_relatorio_visto(self, hoje=None):
+        self.con.execute("INSERT OR REPLACE INTO meta(chave,valor) VALUES (?,?)",
+                         (relatorio.CHAVE_VISTO, relatorio.chave_mes(hoje or relatorio.hoje_())))
+        self.con.commit()
 
     def estados_cenario(self):
         """Estado de cada objeto do cenário: {id: {status, contagem}}."""
