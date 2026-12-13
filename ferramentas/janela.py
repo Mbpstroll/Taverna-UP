@@ -139,6 +139,11 @@ class Janela:
         QMetaObject.invokeMethod(self.objeto("ModalEstoque"), "abrirEm", Q_ARG("QVariant", local), Q_ARG("QVariant", 0))
         self.processar()
 
+    def abrir_formulario(self):
+        """Clica em "+ Guardar item novo" (o formulário começa recolhido) e espera o foco ir pro Nome."""
+        QMetaObject.invokeMethod(self.objeto("ModalEstoque"), "abrirFormulario")
+        self.processar(6)
+
     def abrir_receitas(self, tipo, modo="lista", receita_id=0):
         m = self.objeto("ModalReceitas")
         QMetaObject.invokeMethod(m, "abrir", Q_ARG("QVariant", tipo))

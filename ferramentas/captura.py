@@ -53,6 +53,7 @@ def main():
         j.mover_mouse(803, 190)
     elif tela == "novo":
         j.abrir_estoque("despensa")
+        j.abrir_formulario()
         j.digitar("Farinha de mandioca")
     elif tela == "hover":
         j.mover_mouse(600, 300)

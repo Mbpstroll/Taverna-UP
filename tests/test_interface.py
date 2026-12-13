@@ -47,8 +47,21 @@ class TestInterface(unittest.TestCase):
         self.assertEqual(campo.property("iso"), "2026-12-20")
         self.j.objeto("ModalEstoque").close()
 
+    def test_formulario_comeca_recolhido(self):
+        self.j.abrir_estoque("botica")
+        m = self.j.objeto("ModalEstoque")
+        self.assertFalse(m.property("formAberto"))
+        self.assertTrue(self.j.por_nome("botaoGuardarNovo").property("visible"))
+        self.j.abrir_formulario()
+        self.assertTrue(m.property("formAberto"))
+        self.assertFalse(self.j.por_nome("botaoGuardarNovo").property("visible"))
+        self.j.abrir_estoque("botica")  # abrir de novo começa recolhido
+        self.assertFalse(m.property("formAberto"))
+        m.close()
+
     def test_cadastro_com_sugestao(self):
         self.j.abrir_estoque("geladeira")
+        self.j.abrir_formulario()
         self.j.digitar("requ")
         self.j.tecla(Qt.Key_Tab)        # aceita "Requeijão" e vai pra quantidade
         self.j.digitar("2")
@@ -68,6 +81,7 @@ class TestInterface(unittest.TestCase):
         if not self.j.remedios.disponivel:
             self.skipTest("catálogo de remédios não gerado")
         self.j.abrir_estoque("botica")
+        self.j.abrir_formulario()
         self.j.digitar("novalg")
         self.j.tecla(Qt.Key_Tab)        # aceita "Novalgina" (vem do catálogo) e vai pra quantidade
         seletor = self.j.por_nome("seletorApresentacao")

@@ -1,5 +1,10 @@
 # Changelog
 
+## v0.2.11 (2026-12-12): lista em primeiro lugar
+- O "Guardar item novo" começa recolhido na geladeira, na despensa e na botica: o foco é a lista. O botão "+ Guardar item novo" abre o formulário, e "Recolher" fecha
+- Clicar num item pra editar abre o formulário sozinho; salvar ou cancelar a edição recolhe de novo e mostra o aviso ("Dipirona atualizado.") em cima da lista
+- Guardar um item novo deixa o formulário aberto, pra cadastrar o próximo em seguida
+
 ## v0.2.10 (2026-12-12): alforjes na botica
 - Alforjes (B-21): aba nova dentro da botica pra montar kits de viagem, mochila ou carro, com nome e datas de ida e volta (opcionais)
 - Pegar um remédio da botica tira a quantidade de lá ("+1" ou "Pegar tudo"), porque ele foi pra mala. "Devolver" põe de volta na mesma caixa, do jeito que saiu (inclusive aberto)

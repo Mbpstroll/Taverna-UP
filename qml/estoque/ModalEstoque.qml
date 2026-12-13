@@ -11,6 +11,8 @@ Modal {
 
     property string local: "geladeira"
     property int destacarId: 0
+    property bool formAberto: false   // "Guardar item novo" começa recolhido: o foco é a lista
+    property string aviso: ""
     property string aba: "armario"   // botica: armario | alforjes (B-21)
     // vem pronto do Python: { itens: [...filtrados], contagem: {total, vencido, vencendo, ok} }
     property var dados: ({ itens: [], contagem: { total: 0, vencido: 0, vencendo: 0, ok: 0 } })
@@ -47,11 +49,20 @@ Modal {
         filtros.limpar()
         campoSintoma.text = ""
         formulario.limpar()
+        formAberto = false
+        aviso = ""
         recarregar()
         open()
-        formulario.focar()
         if (destacarId) timerDestaque.restart()
     }
+
+    function abrirFormulario() {
+        formulario.limpar()
+        formAberto = true
+        Qt.callLater(formulario.focar)
+    }
+
+    Timer { id: timerAviso; interval: 3500; onTriggered: m.aviso = "" }
 
     function recarregar() { dados = estoque.listar(local, filtros.filtro, filtros.busca, local === "botica" ? campoSintoma.text : "") }
 
@@ -71,13 +82,30 @@ Modal {
         spacing: 14
 
         RowLayout {
-            visible: m.local === "botica"
+            Layout.fillWidth: true
+            visible: m.local === "botica" || !m.formAberto
             spacing: 6
-            Chip { texto: "Armário"; ativo: m.aba === "armario"; onClicked: m.aba = "armario" }
+            Chip { visible: m.local === "botica"; texto: "Armário"; ativo: m.aba === "armario"; onClicked: m.aba = "armario" }
             Chip {
+                visible: m.local === "botica"
                 texto: "Alforjes"
                 ativo: m.aba === "alforjes"
                 onClicked: { m.aba = "alforjes"; painelAlforjes.kitAberto = 0; painelAlforjes.recarregar() }
+            }
+            Item { Layout.fillWidth: true }
+            Text {
+                visible: m.aviso !== "" && !m.formAberto
+                text: m.aviso
+                textFormat: Text.PlainText
+                color: Tema.okTexto
+                font.pixelSize: Tema.fonte
+                font.bold: true
+            }
+            Botao {
+                objectName: "botaoGuardarNovo"
+                visible: m.aba === "armario" && !m.formAberto
+                texto: "+ Guardar item novo"
+                onClicked: m.abrirFormulario()
             }
         }
 
@@ -90,9 +118,16 @@ Modal {
 
         FormularioItem {
             id: formulario
-            visible: m.aba === "armario"
+            visible: m.aba === "armario" && m.formAberto
             Layout.fillWidth: true
             local: m.local
+            onRecolher: m.formAberto = false
+            onSalvo: (texto, edicao) => {
+                if (!edicao) return  // item novo: continua aberto pra guardar o próximo
+                m.formAberto = false
+                m.aviso = texto
+                timerAviso.restart()
+            }
         }
 
         BarraFiltros {
@@ -145,7 +180,7 @@ Modal {
                 item: modelData
                 mostrarEtiquetas: campoSintoma.text !== ""
                 destacado: m.destacarId === modelData.id || formulario.editandoId === modelData.id
-                onEditar: formulario.editar(modelData)
+                onEditar: { m.formAberto = true; formulario.editar(modelData) }
                 onVerFoto: (url, legenda) => ampliar.mostrar(url, legenda, modelData.nome)
                 onAbrir: painelAbrir.mostrar(modelData)
             }
@@ -160,7 +195,7 @@ Modal {
                 text: campoSintoma.text && m.local === "botica"
                       ? "Nenhum remédio em casa marcado pra \"" + campoSintoma.text + "\"."
                       : m.contagem.total === 0
-                        ? "Nada guardado aqui ainda.\nComece pelo campo Nome lá em cima."
+                        ? "Nada guardado aqui ainda.\nClique em \"+ Guardar item novo\" lá em cima."
                         : "Nenhum item nesse filtro."
                 color: Tema.textoFraco
                 font.pixelSize: Tema.fonte + 1

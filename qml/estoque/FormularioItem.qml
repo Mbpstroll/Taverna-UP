@@ -12,6 +12,9 @@ Rectangle {
     property int editandoId: 0
     property string mensagem: ""
     property bool mensagemErro: false
+
+    signal recolher()
+    signal salvo(string texto, bool edicao)
     readonly property var categoriasLocal: estoque.categorias(local)
     readonly property var chavesLocais: Object.keys(estoque.locais)
     // botica: apresentações do remédio no catálogo da CMED (500 mg, gotas...); a primeira opção é "não informar"
@@ -93,7 +96,9 @@ Rectangle {
             etiquetas: local === "botica" ? campoEtiquetas.text : undefined
         })
         if (ok) {
-            avisar(editandoId ? nome + " atualizado." : nome + " guardado!", false)
+            const edicao = editandoId !== 0
+            avisar(edicao ? nome + " atualizado." : nome + " guardado!", false)
+            salvo(edicao ? nome + " atualizado." : nome + " guardado!", edicao)
             limpar()
             focar()
         }
@@ -141,9 +146,16 @@ Rectangle {
             Text {
                 text: form.mensagem
                 visible: form.mensagem !== ""
+                textFormat: Text.PlainText
                 color: form.mensagemErro ? Tema.vencidoTexto : Tema.okTexto
                 font.pixelSize: Tema.fonte
                 font.bold: true
+            }
+            Botao {
+                texto: "Recolher"
+                tipo: "fantasma"
+                compacto: true
+                onClicked: { form.limpar(); form.recolher() }
             }
         }
 
@@ -292,7 +304,7 @@ Rectangle {
                 font.pixelSize: Tema.fontePequena
             }
             Item { Layout.fillWidth: true }
-            Botao { texto: "Cancelar"; tipo: "suave"; visible: form.editandoId !== 0; onClicked: form.limpar() }
+            Botao { texto: "Cancelar"; tipo: "suave"; visible: form.editandoId !== 0; onClicked: { form.limpar(); form.recolher() } }
             Botao {
                 texto: form.editandoId ? "Salvar alteração" : "Guardar"
                 enabled: campoNome.text.trim() !== ""
