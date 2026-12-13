@@ -8,6 +8,7 @@ import "estoque"
 import "quadro"
 import "receitas"
 import "livro"
+import "busca"
 
 ApplicationWindow {
     id: janela
@@ -35,6 +36,8 @@ ApplicationWindow {
     Timer { interval: 5 * 60 * 1000; running: true; repeat: true; onTriggered: janela.atualizar() }
 
     Shortcut { sequence: "Ctrl+Q"; onActivated: Qt.quit() }
+    // B-04: busca rápida em qualquer tela
+    Shortcut { sequence: "Ctrl+K"; context: Qt.ApplicationShortcut; onActivated: buscaRapida.abrir() }
 
     Cenario {
         id: cena
@@ -75,7 +78,7 @@ ApplicationWindow {
         anchors.bottom: parent.bottom
         anchors.horizontalCenter: parent.horizontalCenter
         anchors.bottomMargin: 12
-        text: "Clique nos objetos da taverna"
+        text: "Clique nos objetos da taverna  ·  Ctrl+K busca qualquer item"
         color: "#B8A584"
         font.pixelSize: 13
     }
@@ -84,8 +87,16 @@ ApplicationWindow {
     ModalQuadro {
         id: modalQuadro
         onAbrirLocal: (local, itemId) => { modalQuadro.close(); modalEstoque.abrirEm(local, itemId) }
+        onGuardarItem: (local, nome, qtd, unidade) => { modalQuadro.close(); modalEstoque.guardarNovo(local, nome, qtd, unidade) }
     }
     ModalReceitas { id: modalReceitas }
     ModalLivro { id: modalLivro }
     ModalInfo { id: modalInfo }
+    BuscaRapida {
+        id: buscaRapida
+        onEscolhido: (local, itemId, nome) => {
+            for (const m of [modalQuadro, modalReceitas, modalLivro, modalInfo]) m.close()
+            modalEstoque.abrirBuscado(local, itemId, nome)
+        }
+    }
 }

@@ -9,6 +9,27 @@ Rectangle {
     id: linha
     property var item
     property bool destacado: false
+
+    // B-04: pisca quando vem da busca rápida (ou do quadro)
+    property bool piscar: false
+    Rectangle {
+        id: brilhoPiscar
+        anchors.fill: parent
+        anchors.margins: -3
+        radius: parent.radius + 3
+        color: "transparent"
+        border.color: Tema.acao
+        border.width: 3
+        opacity: 0
+        z: 20
+        SequentialAnimation on opacity {
+            running: brilhoPiscar.parent.piscar
+            loops: 3
+            alwaysRunToEnd: true
+            NumberAnimation { from: 0; to: 1; duration: 260 }
+            NumberAnimation { from: 1; to: 0; duration: 360 }
+        }
+    }
     property bool mostrarEtiquetas: false
     property bool confirmandoExclusao: false
     readonly property bool acabou: item && item.quantidade <= 0

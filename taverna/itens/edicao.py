@@ -49,6 +49,11 @@ class Edicao:
         self.con.execute("UPDATE receita_ingredientes SET item_id=? WHERE item_id=?", (fica_id, sai_id))
         self.con.execute("UPDATE catalogo_nomes SET item_id=? WHERE item_id=?", (fica_id, sai_id))
         self.con.execute("UPDATE kit_itens SET item_id=? WHERE item_id=?", (fica_id, sai_id))
+        # B-02: lista de compras (se os dois estavam, fica um) e mínimo (vale o de quem fica; se não tiver, o do outro)
+        self.con.execute("UPDATE OR IGNORE compras SET item_id=? WHERE item_id=?", (fica_id, sai_id))
+        if fica["minimo"] is None and sai["minimo"] is not None:
+            self.con.execute("UPDATE catalogo SET minimo=?, minimo_unidade=? WHERE id=?",
+                             (sai["minimo"], sai["minimo_unidade"], fica_id))
         self.con.execute("""INSERT OR IGNORE INTO catalogo_etiquetas(item_id, etiqueta, chave)
                             SELECT ?, etiqueta, chave FROM catalogo_etiquetas WHERE item_id=?""", (fica_id, sai_id))
         # cartela: fica a de quem deu a foto da caixa; se ela não tiver, a do outro

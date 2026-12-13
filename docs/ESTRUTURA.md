@@ -15,7 +15,7 @@ Leia isto antes de mexer no código. Serve pra achar o arquivo certo sem abrir o
 | Arquivo | O que faz |
 |---|---|
 | `banco/conexao.py` | Abre o SQLite (`~/.local/share/taverna-up/taverna.db`, ou `TAVERNA_DB`); faz cópia de segurança antes de atualizar o esquema (guarda as 3 últimas) |
-| `banco/esquema.py` | Tabelas e migrações (v4 = lista central, v5 = remédios, v6 = botica: cartela, abri, etiquetas, alforjes, v7 = categorias de receita) |
+| `banco/esquema.py` | Tabelas e migrações (v4 = lista central, v5 = remédios, v6 = botica: cartela, abri, etiquetas, alforjes, v7 = categorias de receita, v8 = mínimo e lista de compras) |
 | `banco/dados_iniciais.py` | Nomes que já vêm na lista na primeira vez |
 | `itens/nomes.py` | O que conta como "o mesmo item": sem acento, maiúscula e singular/plural; tipo de medida pela unidade |
 | `itens/catalogo.py` | Classe `Catalogo` (lista central): achar sem duplicar, criar, autocompletar, listar com filtros, onde é usado |
@@ -25,7 +25,8 @@ Leia isto antes de mexer no código. Serve pra achar o arquivo certo sem abrir o
 | `estoque/abertura.py` | Item aberto (B-19): sugestão de prazo pela apresentação, validade que vale (caixa ou abertura + prazo, a que vencer primeiro) |
 | `estoque/relatorio.py` | Relatório do boticário (B-24): o que vence até o fim do mês seguinte, o que está parado há 6 meses, quando mostrar (primeiros 7 dias do mês, até marcar "Visto", guardado na tabela `meta`) |
 | `estoque/validade.py` | Status (vencido/vencendo/ok), texto do prazo, atalhos, leitura de datas digitadas |
-| `estoque/repositorio.py` | Classe `Estoque`: entradas do estoque (apontam pro item da lista), filtros, estados do cenário, alertas, `pra_conferir` (remédio sem data), abrir / desfazer abertura, filtro por sintoma |
+| `estoque/repositorio.py` | Classe `Estoque`: entradas do estoque (apontam pro item da lista), filtros, estados do cenário, alertas, `pra_conferir` (remédio sem data), abrir / desfazer abertura, filtro por sintoma, `busca_rapida`. Guardar um item tira ele da lista de compras |
+| `estoque/busca.py` | Busca rápida (B-04, Ctrl+K): todos os locais, sem acento; nome começa > palavra começa > contém > princípio ativo/categoria |
 | `estoque/formatar.py` | Números e quantidades em texto ("6 latas", "2,5") |
 | `receitas/constantes.py` | Tipos (drink/comida), unidades (as categorias de fábrica ficam na migração 7) |
 | `receitas/categorias.py` | Classe `Categorias` (B-27): criar, renomear, apagar (só as criadas; receitas vão pra outra), até 3 por receita, achar pelo nome atual ou de fábrica (a importação usa o de fábrica) |
@@ -43,13 +44,17 @@ Leia isto antes de mexer no código. Serve pra achar o arquivo certo sem abrir o
 | `remedios/cmed.py` | Lê a planilha da CMED (.xlsx ou .csv), acha o cabeçalho e filtra: sem uso hospitalar, sem o que não foi comercializado, sem repetir; guarda nome, princípio ativo, apresentação e tipo |
 | `remedios/consulta.py` | Classe `Remedios`: busca no catálogo (um nome por remédio; nome > palavra > princípio ativo > contém), princípio ativo pelo nome, apresentações; `juntar_sugestoes` (suas primeiro, depois o catálogo) e `preencher_principios` (itens antigos da botica, roda ao abrir o app). Sem o arquivo, tudo volta vazio |
 | `remedios/arquivo.py` | Grava e lê `assets/remedios/catalogo.db` (catálogo só de leitura, separado do banco do Miguel; troca inteiro ao atualizar) |
+| `compras/repositorio.py` | Classe `Compras` (B-02): "sempre ter em casa" (mínimo no item da lista central), quanto tem em casa (soma os locais; vencido e alforje não contam), lista de compras (abaixo do mínimo entra sozinho, calculado na hora; à mão fica na tabela `compras` e sai com "Comprei" ou ao guardar no estoque) |
+| `compras/medidas.py` | Soma na unidade do mínimo: converte só g/kg e ml/L; unidades diferentes (un x caixa) não se somam |
 | `alforjes/repositorio.py` | Classe `Alforjes` (B-21): kits de viagem; colocar tira da botica, devolver/desmontar põe de volta do jeito que saiu; aviso de "vence antes da volta" e pendências pro quadro |
+| `ponte/compras.py` | Exposto pro QML como `compras`. Muda quando o estoque ou o livro mudam |
 | `ponte/alforjes.py` | Exposto pro QML como `alforjes`. Quando muda, avisa o estoque (a botica mudou) |
 | `avisos.py` | Notificação ao ligar o PC (`main.py --avisar`) |
 | `util/texto.py` | `sem_acento` |
 
-### Banco (esquema 7)
-- `catalogo`: a lista central (nome, chave sem acento, foto e de onde veio, foto da cartela, padrões, tipo de medida, princípio ativo e prazo depois de aberto dos remédios)
+### Banco (esquema 8)
+- `catalogo`: a lista central (nome, chave sem acento, foto e de onde veio, foto da cartela, padrões, tipo de medida, princípio ativo e prazo depois de aberto dos remédios, mínimo do "sempre ter em casa" e a unidade dele)
+- `compras`: o que foi posto à mão na lista de compras (um por item; os abaixo do mínimo não ficam aqui, são calculados)
 - `catalogo_etiquetas`: pra que serve cada remédio (B-18)
 - `kits` + `kit_itens`: alforjes (B-21)
 - `catalogo_nomes`: outros nomes de cada item (nome em inglês da API, nomes antigos)
@@ -61,14 +66,15 @@ Leia isto antes de mexer no código. Serve pra achar o arquivo certo sem abrir o
 ## QML (`qml/`)
 | Pasta / arquivo | O que faz |
 |---|---|
-| `Main.qml` | Janela, cenário e os modais |
+| `Main.qml` | Janela, cenário, os modais e o Ctrl+K |
 | `Tema.qml` | Cores, fontes, raios (singleton `Tema`) |
 | `ui/` | Componentes genéricos: Modal, ModalInfo, Botao, Campo, Seletor, Chip, Rotulo, AreaTexto, Foto, FotoAmpliada |
 | `ui/CampoItem.qml` | Nome de item com autocompletar da lista central (estoque e receitas usam o mesmo); mostra o princípio ativo e a etiqueta "catálogo" nos remédios |
 | `ui/MarcaItem.qml`, `ui/EtiquetaNovo.qml` | Foto do item ou inicial; etiqueta "item novo" |
 | `cenario/` | Imagem + contornos clicáveis (lê `assets/scene/hotspots.json`) |
-| `estoque/` | ModalEstoque (visão lista ou blocos, guardada com Settings; na botica: abas Armário e Alforjes, busca por sintoma), CartaoItem (bloco), ControleQuantidade (− quantidade +), FormularioItem (na botica: apresentação opcional), CampoValidade, BarraFiltros, LinhaItem (remédio: princípio ativo, apresentação, fotos, "abri"), PainelAbrir |
-| `quadro/` | Quadro de avisos (ModalQuadro, SecaoAviso, LinhaAviso): vencidos, vencendo, alforjes, remédios pra conferir; RelatorioBoticario (B-24) no topo, no começo do mês |
+| `estoque/` | ModalEstoque (visão lista ou blocos, guardada com Settings; na botica: abas Armário e Alforjes, busca por sintoma; `guardarNovo` vem da lista de compras, `abrirBuscado` do Ctrl+K), CartaoItem (bloco; pisca quando vem da busca), ControleQuantidade (− quantidade +), FormularioItem (na botica: apresentação opcional), CampoValidade, BarraFiltros, LinhaItem (remédio: princípio ativo, apresentação, fotos, "abri"), PainelAbrir |
+| `quadro/` | Quadro de avisos (ModalQuadro, SecaoAviso, LinhaAviso): vencidos, vencendo, alforjes, remédios pra conferir; RelatorioBoticario (B-24) no topo, no começo do mês; ListaCompras + LinhaCompra (B-02) no fim: pôr à mão, "Guardar" (abre o local com o cadastro preenchido), "✓ Comprei" |
+| `busca/BuscaRapida.qml` | Ctrl+K (B-04): busca no estoque todo; Enter abre o local filtrado pelo nome, com o item piscando |
 | `alforjes/` | Aba "Alforjes" da botica: PainelAlforjes (lista e montar novo) e DetalheKit (o que está dentro e pegar da botica) |
 | `receitas/ModalReceitas.qml` | Livro do barman/cozinheiro; troca entre as 5 telas abaixo |
 | `receitas/PainelLista.qml` + `CartaoReceita.qml` | Busca, categorias, favoritas e os cartões |
@@ -79,7 +85,8 @@ Leia isto antes de mexer no código. Serve pra achar o arquivo certo sem abrir o
 | `receitas/ImportarReceitas.qml` + `ResultadoImportacao.qml` | Busca na internet com prévia |
 | `livro/ModalLivro.qml` | Livro de registros (janela do fundo); troca entre lista, item e juntar |
 | `livro/PainelItens.qml` + `CartaoItem.qml` | Busca, filtros (sem foto, sem uso, local) e os itens |
-| `livro/DetalheItem.qml` | Item aberto: renomear, foto (remédio: caixa e cartela), outros nomes, padrões, onde é usado, apagar |
+| `livro/DetalheItem.qml` | Item aberto: renomear, foto (remédio: caixa e cartela), outros nomes, padrões, sempre ter em casa, onde é usado, apagar |
+| `livro/SempreTer.qml` | "Sempre ter em casa" (B-02): mínimo e unidade, quanto tem agora, desligar |
 | `livro/JuntarItens.qml` | Escolher o outro item, o nome e a foto que ficam |
 
 Imports nas subpastas: `import ".."` (Tema) e `import "../ui"`.
@@ -94,11 +101,11 @@ Texto vindo da internet é sempre mostrado com `textFormat: Text.PlainText`.
 | `tests/dados/` + `tests/rede_falsa.py` | Respostas de exemplo das APIs, pra testar a importação sem internet |
 | `ferramentas/janela.py` | Abre o app sem janela com dados de exemplo (usado nos testes) |
 | `ferramentas/catalogo_remedios.py` | `python3 ferramentas/catalogo_remedios.py planilha.xlsx` gera o catálogo de remédios offline a partir da lista de preços da CMED (precisa do openpyxl só pra .xlsx) |
-| `ferramentas/captura.py` | `python3 ferramentas/captura.py livro saida.png` tira print de uma tela (lista no próprio arquivo) |
+| `ferramentas/captura.py` | `python3 ferramentas/captura.py livro saida.png` tira print de uma tela (lista no próprio arquivo; inclui compras, sempre-ter, busca e busca-aberta) |
 | `.github/workflows/release.yml` | Cria o release da versão do `VERSION` (roda os testes, monta o `.tar.gz`, usa o trecho do CHANGELOG como notas). Disparar: aba Actions ou `gh api repos/Mbpstroll/Taverna-UP/actions/workflows/release.yml/dispatches -f ref=main` |
 | `install.sh` / `uninstall.sh` | Instala pro usuário (menu, comando `taverna-up`, autostart do aviso) |
 
 ## Onde entra cada etapa
 - **Etapa 2 (receitas):** feita na v0.2.0
 - **Etapa 3 (estoque x receitas):** comparar pelo `item_id` (mesmo item da lista central) e converter unidades pelo `tipo_medida`
-- **Etapa 4 (lista de compras):** `taverna/compras/` e a seção já reservada em `qml/quadro/ModalQuadro.qml`
+- **Etapa 4 (lista de compras):** a versão simples já existe (B-02, `taverna/compras/` e `qml/quadro/ListaCompras.qml`); o resto entra em cima dela

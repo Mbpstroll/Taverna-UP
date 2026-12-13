@@ -26,6 +26,14 @@ def estoque_vazio():
     return Estoque(banco)
 
 
+def compras_de(estoque):
+    """Lista de compras no mesmo banco do estoque (B-02)."""
+    from types import SimpleNamespace
+
+    from taverna.compras import Compras
+    return Compras(SimpleNamespace(con=estoque.con), estoque.catalogo)
+
+
 def receitas_vazias():
     banco = Banco(":memory:")
     _abertos.append(banco)

@@ -172,6 +172,7 @@ class Catalogo(Edicao, Etiquetas):
             "fotoMinha": r["foto_origem"] == "manual", "categoria": r["categoria"] or "", "local": r["local"] or "",
             "unidade": r["unidade"] or "", "tipoMedida": r["tipo_medida"] or "", "outrosNomes": nomes,
             "principio": r["principio_ativo"] or "",
+            "minimo": r["minimo"] or 0, "minimoUnidade": r["minimo_unidade"] or "",
             "fotoCartela": fotos.caminho(r["foto_cartela"], PASTA_FOTOS),
             "etiquetas": self.etiquetas(item_id),
             "remedio": r["local"] == "botica" or bool(r["principio_ativo"]) or any(e["local"] == "botica" for e in estoque),

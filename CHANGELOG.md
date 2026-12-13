@@ -1,5 +1,14 @@
 # Changelog
 
+## v0.2.19 (2026-12-13): lista de compras e busca rápida
+- "Sempre ter em casa" (B-02): no livro de registros, cada item pode ter um mínimo (quantidade e unidade). O app soma o que tem em todos os locais; vencido não conta, e os alforjes também não
+- Lista de compras no quadro de avisos: o que fica abaixo do mínimo entra sozinho e sai sozinho quando você repõe. Dá pra pôr item à mão (com quantidade, se quiser)
+- "Guardar" na lista abre o local com o cadastro já preenchido (nome, quantidade e unidade), com o cursor na validade. Item posto à mão sai da lista quando você guarda ele no estoque, ou com "✓ Comprei"
+- O subtítulo do quadro mostra quantos itens estão na lista de compras
+- Busca rápida (B-04): Ctrl+K em qualquer tela acha um item da geladeira, da despensa ou da botica (sem acento, e pelo princípio ativo nos remédios). ↑ ↓ escolhe e Enter abre o local filtrado pelo nome, com o item piscando
+- Juntar dois itens no livro leva junto o mínimo e o lugar na lista de compras
+- Banco: esquema 8 (cópia de segurança automática antes)
+
 ## v0.2.18 (2026-12-13): categorias de receita e ingredientes em blocos
 - Categorias de receita (B-27), em drinks e comidas: cada receita pode ter até 3 categorias, marcadas como etiquetas no editor
 - "+ Nova categoria" direto no editor, já marcada na receita

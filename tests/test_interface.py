@@ -355,6 +355,110 @@ class TestInterface(unittest.TestCase):
             self.j.processar()
         self.assertEqual(self.j.avisos_qml, [])
 
+    # ---------- B-02: lista de compras ----------
+    def _v(self, valor):
+        return valor.toVariant() if hasattr(valor, "toVariant") else valor
+
+    def test_lista_de_compras_no_quadro(self):
+        self.j.abrir_quadro()
+        q = self.j.objeto("ModalQuadro")
+        nomes = [i["nome"] for i in self._v(q.property("paraComprar"))]
+        self.assertEqual(nomes[:2], ["Leite", "Ovos"])  # abaixo do mínimo primeiro
+        self.assertIn("Fermento", nomes)                 # posto à mão
+        self.assertIn("na lista de compras", q.property("subtitulo"))
+        q.close()
+        self.j.processar()
+        self.assertEqual(self.j.avisos_qml, [])
+
+    def test_por_na_lista_pela_tela(self):
+        self.j.abrir_quadro()
+        q = self.j.objeto("ModalQuadro")
+        campo = self.j.por_nome("campoCompra")
+        campo.setProperty("text", "Sabão em pó")
+        self.j.por_nome("botaoPorNaLista").clicked.emit()
+        self.j.processar()
+        self.assertIn("Sabão em pó", [i["nome"] for i in self._v(q.property("paraComprar"))])
+        self.assertEqual(campo.property("text"), "")
+        self.j.compras.comprei(self.j.catalogo.achar("Sabão em pó"))
+        q.close()
+        self.j.processar()
+        self.assertEqual(self.j.avisos_qml, [])
+
+    def test_guardar_da_lista_abre_o_cadastro_preenchido(self):
+        self.j.abrir_quadro()
+        self.j.processar(4)
+        botao = [o for o in self.j.todos_itens() if o.objectName() == "guardar_Fermento"][0]  # Repeater: fora do findChildren
+        botao.clicked.emit()
+        self.j.processar(6)
+        m = self.j.objeto("ModalEstoque")
+        self.assertTrue(m.property("visible"))
+        self.assertEqual(m.property("local"), "despensa")
+        self.assertTrue(m.property("formAberto"))
+        nome = [o for o in self.j.todos_itens(m.property("contentItem"))
+                if o.metaObject().className().startswith("CampoItem")][0]
+        self.assertEqual(nome.property("text"), "Fermento")
+        self.assertEqual(self.j.por_nome("campoValidade").property("activeFocus"), True)
+        m.close()
+        self.j.processar()
+        self.assertEqual(self.j.avisos_qml, [])
+
+    def test_sempre_ter_no_livro(self):
+        from PySide6.QtCore import QMetaObject, Q_ARG
+        livro = self.j.objeto("ModalLivro")
+        cafe = self.j.catalogo.resolver("Café")
+        self.j.catalogo.con.commit()
+        QMetaObject.invokeMethod(livro, "abrir")
+        QMetaObject.invokeMethod(livro, "abrirItem", Q_ARG("QVariant", cafe))
+        self.j.processar()
+        self.j.por_nome("campoMinimo").setProperty("text", "2")
+        self.j.por_nome("salvarMinimo").clicked.emit()
+        self.j.processar()
+        try:
+            self.assertEqual(self.j.compras.situacao(cafe)["minimo"], 2)
+            self.assertIn("Café", [i["nome"] for i in self.j.compras.listar()["itens"]])
+        finally:
+            self.j.compras.definir_minimo(cafe, "", "")
+            livro.close()
+            self.j.processar()
+        self.assertEqual(self.j.avisos_qml, [])
+
+    # ---------- B-04: busca rápida ----------
+    def test_busca_rapida_ctrl_k(self):
+        self.j.busca_rapida("dipi")
+        b = self.j.objeto("BuscaRapida")
+        self.assertTrue(b.property("visible"))
+        # Dipirona pelo nome primeiro; os outros vêm depois, pelo princípio ativo
+        self.assertEqual([r["nome"] for r in self._v(b.property("resultados"))][0], "Dipirona")
+        from PySide6.QtCore import Qt
+        self.j.tecla(Qt.Key_Return)
+        self.j.esperar(0.3)  # animação de saída da busca
+        m = self.j.objeto("ModalEstoque")
+        self.assertFalse(b.property("visible"))
+        self.assertTrue(m.property("visible"))
+        self.assertEqual(m.property("local"), "botica")
+        dipirona = [i["id"] for i in self.j.estoque.itens("botica") if i["nome"] == "Dipirona"][0]
+        self.assertEqual(m.property("destacarId"), dipirona)
+        nomes = [i["nome"] for i in self._v(m.property("dados"))["itens"]]
+        # abre já filtrado pelo nome (a busca da botica também acha pelo princípio ativo, ex: Dorflex)
+        self.assertEqual(nomes[0], "Dipirona")
+        self.assertNotIn("Colírio Lacrifilm", nomes)
+        m.close()
+        self.j.processar()
+        self.assertEqual(self.j.avisos_qml, [])
+
+    def test_busca_rapida_por_cima_de_outro_modal(self):
+        self.j.abrir_quadro()
+        self.j.busca_rapida("arroz")
+        from PySide6.QtCore import Qt
+        self.j.tecla(Qt.Key_Return)
+        self.j.esperar(0.4)  # deixa a animação de saída do quadro terminar
+        self.assertFalse(self.j.objeto("ModalQuadro").property("visible"))
+        m = self.j.objeto("ModalEstoque")
+        self.assertEqual(m.property("local"), "despensa")
+        m.close()
+        self.j.processar()
+        self.assertEqual(self.j.avisos_qml, [])
+
 
 if __name__ == "__main__":
     unittest.main()

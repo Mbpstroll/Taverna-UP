@@ -1,15 +1,15 @@
 """Tira prints do app com dados de exemplo, sem abrir janela.
 
     python3 ferramentas/captura.py [tela] [saida.png]
-    telas: cena, hover, geladeira, despensa, botica, blocos-<local>, alforjes, quadro,
-           drinks, comidas, receita, editor, importar, livro, item, juntar
+    telas: cena, hover, geladeira, despensa, botica, blocos-<local>, alforjes, quadro, compras,
+           drinks, comidas, receita, editor, importar, livro, item, juntar, sempre-ter, busca, busca-aberta
 """
 import os
 import sys
 
 sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 from ferramentas.janela import Janela  # noqa: E402
-from PySide6.QtCore import QObject  # noqa: E402
+from PySide6.QtCore import QObject, Qt  # noqa: E402
 
 
 def main():
@@ -28,6 +28,20 @@ def main():
         j.processar()
     elif tela == "quadro":
         j.abrir_quadro()
+    elif tela == "compras":  # quadro rolado até a lista de compras (B-02)
+        j.abrir_quadro()
+        j.rolar_quadro_ate_o_fim()
+    elif tela == "sempre-ter":  # livro: leite com mínimo (B-02)
+        from PySide6.QtCore import QMetaObject, Q_ARG
+        m = j.objeto("ModalLivro")
+        QMetaObject.invokeMethod(m, "abrir")
+        QMetaObject.invokeMethod(m, "abrirItem", Q_ARG("QVariant", j.catalogo.achar("Leite")))
+        j.processar()
+    elif tela in ("busca", "busca-aberta"):  # B-04
+        j.busca_rapida("lei")
+        if tela == "busca-aberta":
+            j.tecla(Qt.Key_Return)
+            j.esperar(0.35)  # pega o item no meio da piscada
     elif tela == "drinks":
         j.abrir_receitas("drink")
     elif tela == "comidas":

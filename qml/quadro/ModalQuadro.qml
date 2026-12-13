@@ -12,12 +12,17 @@ Modal {
     property var conferir: []
     property var alforje: []
     property var relatorio: ({})
+    property var paraComprar: []   // B-02
     signal abrirLocal(string local, int itemId)
+    signal guardarItem(string local, string nome, real quantidade, string unidade)
 
     titulo: "Quadro de avisos"
-    subtitulo: (vencidos.length + vencendo.length) === 0
-               ? "Nenhum aviso por enquanto"
-               : vencidos.length + (vencidos.length === 1 ? " vencido" : " vencidos") + "  ·  " + vencendo.length + " vencendo"
+    subtitulo: {
+        const avisos = (vencidos.length + vencendo.length) === 0
+            ? "Nenhum aviso por enquanto"
+            : vencidos.length + (vencidos.length === 1 ? " vencido" : " vencidos") + "  ·  " + vencendo.length + " vencendo"
+        return avisos + (paraComprar.length ? "  ·  " + paraComprar.length + " na lista de compras" : "")
+    }
     corDestaque: vencidos.length ? Tema.vencido : (vencendo.length ? Tema.vencendo : Tema.brilho)
     width: Math.min(720, parent ? parent.width * 0.9 : 720)
     height: Math.min(720, parent ? parent.height * 0.88 : 720)
@@ -29,12 +34,17 @@ Modal {
         conferir = a.conferir || []
         alforje = alforjes.pendencias()
         relatorio = estoque.relatorioBoticario()
+        paraComprar = compras.listar().itens
     }
     onAboutToShow: recarregar()
 
     Connections {
         target: estoque
         function onDadosMudaram() { if (q.visible) q.recarregar() }
+    }
+    Connections {
+        target: compras
+        function onDadosMudaram() { if (q.visible) q.paraComprar = compras.listar().itens }
     }
     Connections {
         target: alforjes
@@ -94,20 +104,12 @@ Modal {
                 vazio: ""
                 onAbrir: (local, itemId) => q.abrirLocal(local, itemId)
             }
-            ColumnLayout {
+            // B-02: abaixo do mínimo entra sozinho; dá pra pôr à mão
+            ListaCompras {
+                id: listaCompras
                 Layout.fillWidth: true
-                spacing: 6
-                RowLayout {
-                    spacing: 8
-                    Rectangle { width: 12; height: 12; radius: 6; color: Tema.madeiraClara }
-                    Text { text: "Lista de compras"; color: Tema.texto; font.pixelSize: Tema.fonte + 2; font.bold: true }
-                }
-                Text {
-                    text: "Chega numa próxima versão."
-                    color: Tema.textoFraco
-                    font.pixelSize: Tema.fonte
-                    Layout.leftMargin: 20
-                }
+                linhas: q.paraComprar
+                onGuardar: (local, nome, qtd, unidade) => q.guardarItem(local, nome, qtd, unidade)
             }
         }
     }

@@ -51,6 +51,10 @@ class PonteEstoque(QObject):
         r["itens"] = [_com_urls(i) for i in r["itens"]]
         return r
 
+    @Slot(str, result="QVariant")
+    def buscaRapida(self, texto):
+        return [_com_urls(i) for i in self.estoque.busca_rapida(texto or "")]
+
     @Slot(result="QVariant")
     def estadosCenario(self):
         return self.estoque.estados_cenario()

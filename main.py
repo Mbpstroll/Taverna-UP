@@ -30,7 +30,8 @@ def abrir_app():
     from taverna.estoque import Estoque
     from taverna.itens import Catalogo
     from taverna.alforjes import Alforjes
-    from taverna.ponte import PonteAlforjes, PonteEstoque, PonteFormato, PonteItens, PonteReceitas
+    from taverna.compras import Compras
+    from taverna.ponte import PonteAlforjes, PonteCompras, PonteEstoque, PonteFormato, PonteItens, PonteReceitas
     from taverna.receitas import Receitas
     from taverna.receitas.importar import Importador
     from taverna.remedios.consulta import Remedios, preencher_principios
@@ -60,6 +61,10 @@ def abrir_app():
     ponte_itens.dadosMudaram.connect(ponte_estoque.dadosMudaram)
     ponte_alforjes.dadosMudaram.connect(ponte_estoque.dadosMudaram)  # mexer no alforje muda a botica
     ponte_itens.dadosMudaram.connect(ponte_receitas.dadosMudaram)
+    # lista de compras (B-02): muda quando o estoque ou o livro mudam
+    ponte_compras = PonteCompras(Compras(banco, catalogo))
+    ponte_estoque.dadosMudaram.connect(ponte_compras.dadosMudaram)
+    ponte_itens.dadosMudaram.connect(ponte_compras.dadosMudaram)
 
     engine = QQmlApplicationEngine()
     ctx = engine.rootContext()
@@ -68,6 +73,7 @@ def abrir_app():
     ctx.setContextProperty("receitas", ponte_receitas)
     ctx.setContextProperty("itens", ponte_itens)
     ctx.setContextProperty("alforjes", ponte_alforjes)
+    ctx.setContextProperty("compras", ponte_compras)
     ctx.setContextProperty("versaoApp", versao())
     # O cenário fica numa pasta própria: trocar a arte (ou pelo 3D) não mexe no resto
     pasta_cena = os.path.join(APP_DIR, "assets", "scene")

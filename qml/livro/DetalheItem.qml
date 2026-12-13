@@ -241,6 +241,13 @@ ColumnLayout {
                                                            d.medidas[seletorMedida.currentIndex])) d.avisar("Padrões salvos.", false)
                     }
 
+                    // B-02: mínimo em casa, liga com a lista de compras
+                    SempreTer {
+                        Layout.fillWidth: true
+                        item: d.item
+                        onAvisar: (texto, erro) => d.avisar(texto, erro)
+                    }
+
                     // remédios: pra que serve (B-18)
                     Rotulo { texto: "Pra que serve (separe por vírgula)"; Layout.topMargin: 6; visible: !!d.item.remedio }
                     RowLayout {

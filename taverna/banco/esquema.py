@@ -274,6 +274,21 @@ def _v7_categorias_receitas(con):
         con.execute("INSERT INTO receita_tags(receita_id,categoria_id,ordem) VALUES (?,?,0)", (r[0], ids[chave]))
 
 
+def _v8_compras(con):
+    """B-02: "sempre ter em casa" (mínimo no item da lista central) e a lista de compras simples.
+    Os itens abaixo do mínimo não são guardados aqui: são calculados na hora. Aqui ficam só os que você pôs à mão."""
+    con.execute("ALTER TABLE catalogo ADD COLUMN minimo REAL")
+    con.execute("ALTER TABLE catalogo ADD COLUMN minimo_unidade TEXT")
+    con.executescript("""
+    CREATE TABLE IF NOT EXISTS compras (
+        item_id INTEGER PRIMARY KEY REFERENCES catalogo(id) ON DELETE CASCADE,
+        quantidade REAL,
+        unidade TEXT,
+        criado_em TEXT NOT NULL
+    );
+    """)
+
+
 # (versão, função). Nunca mude uma migração já lançada: crie a próxima.
 MIGRACOES = [
     (1, _v1_sugestoes_iniciais),
@@ -283,6 +298,7 @@ MIGRACOES = [
     (5, _v5_remedios),
     (6, _v6_botica),
     (7, _v7_categorias_receitas),
+    (8, _v8_compras),
 ]
 
 

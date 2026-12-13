@@ -3,7 +3,7 @@ from datetime import datetime
 
 from .. import fotos
 from ..util.texto import sem_acento
-from . import relatorio
+from . import busca, relatorio
 from .abertura import sugerir_prazo, validade_efetiva, validar_prazo
 from .constantes import LOCAIS, LOCAIS_CONFERIR
 from .validade import status_validade, texto_prazo
@@ -90,6 +90,10 @@ class Estoque:
         ]
         return {"itens": filtrados, "contagem": contagem}
 
+    def busca_rapida(self, texto):
+        """B-04 (Ctrl+K): itens de qualquer local que batem com o texto."""
+        return busca.buscar(self.itens(), texto)
+
     def alertas(self):
         vencidos, vencendo = [], []
         for item in self.itens():
@@ -156,6 +160,8 @@ class Estoque:
         item_id = self.catalogo.resolver(nome, categoria=categoria, local=local, unidade=unidade,
                                          principio_ativo=self._principio(nome, local))
         self.catalogo.contar_uso(item_id)
+        from ..compras.repositorio import tirar_da_lista  # import aqui pra evitar ciclo
+        tirar_da_lista(self.con, item_id)  # B-02: comprou e guardou, sai da lista de compras
         cur = self.con.execute(
             """INSERT INTO itens(item_id,categoria,quantidade,unidade,local,validade,apresentacao,criado_em,atualizado_em)
                VALUES (?,?,?,?,?,?,?,?,?)""",

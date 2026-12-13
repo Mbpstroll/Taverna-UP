@@ -17,7 +17,7 @@ A tela principal é a taverna vista de cima, com câmera fixa. Passar o mouse ac
 | Botica | Remédios, com catálogo da CMED, "abri", busca por sintoma e alforjes de viagem |
 | Barman | Receitas de drinks (com e sem álcool, e as categorias que você criar) |
 | Cozinheiro | Receitas de comida (entrada, prato principal, sobremesa, lanche, e as que você criar) |
-| Quadro de avisos | O que venceu, o que vence logo, remédios pra conferir a data, alforjes e o relatório do boticário |
+| Quadro de avisos | O que venceu, o que vence logo, remédios pra conferir a data, alforjes, o relatório do boticário e a lista de compras |
 | Livro de registros | Lista central de todos os itens do app |
 
 ## O que dá pra fazer
@@ -29,6 +29,11 @@ A tela principal é a taverna vista de cima, com câmera fixa. Passar o mouse ac
 - Ver em lista ou em blocos, com a escolha guardada por local
 - Busca sem acento, filtros por cor e − quantidade + direto na linha
 - Aviso ao ligar o PC com o que venceu ou vence nos próximos dias
+- Busca rápida com Ctrl+K em qualquer tela: acha o item em qualquer local e abre ele piscando
+
+**Lista de compras (no quadro de avisos)**
+- Item marcado como "sempre ter em casa" no livro entra sozinho quando fica abaixo do mínimo (somando os locais; vencido não conta)
+- Dá pra pôr item à mão; "Guardar" abre o cadastro já preenchido e "✓ Comprei" tira da lista
 
 **Botica**
 - Autocompletar com o catálogo de remédios da CMED/ANVISA (offline), princípio ativo e apresentação opcional
@@ -51,6 +56,7 @@ A tela principal é a taverna vista de cima, com câmera fixa. Passar o mouse ac
 - "Limão" e "limões" são o mesmo item; "Limão" e "Limão-siciliano" ficam separados
 - Renomear guarda o nome antigo, pra não criar duplicata depois
 - Juntar dois itens escolhendo nome e foto que ficam; apagar só item sem uso
+- "Sempre ter em casa": mínimo de cada item, que alimenta a lista de compras
 
 ## Instalar
 
@@ -105,7 +111,7 @@ O resto do app (modais e banco) não depende da arte, então dá pra trocar a im
 ## Próximos passos
 
 - Etapa 3: ligar estoque e receitas ("dá pra fazer", "falta X", "vence logo, usa numa dessas" e tirar os ingredientes do estoque ao fazer uma receita)
-- Etapa 4: lista de compras, vídeos de tutorial salvos localmente e empacotamento em AppImage
+- Etapa 4: o resto da lista de compras (a versão simples já existe), vídeos de tutorial salvos localmente e empacotamento em AppImage
 - Depois: cenário 3D animado no mesmo ângulo de câmera
 
 ## Créditos

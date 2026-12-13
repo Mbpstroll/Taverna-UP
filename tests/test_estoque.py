@@ -99,3 +99,38 @@ def tearDownModule():
 
 if __name__ == "__main__":
     unittest.main()
+
+
+class TestBuscaRapida(unittest.TestCase):
+    """B-04: Ctrl+K acha item em qualquer local."""
+
+    def setUp(self):
+        self.e = estoque_vazio()
+        self.e.adicionar("Leite condensado", "Doces e lanches", 1, "lata", "despensa", "2027-05-01")
+        self.e.adicionar("Leite", "Laticínios", 2, "L", "geladeira", "2027-01-10")
+        self.e.adicionar("Pão de leite", "Outros", 1, "pacote", "despensa", None)
+        self.e.adicionar("Dipirona", "Remédios", 1, "caixa", "botica", "2028-01-01")
+        self.e.con.execute("UPDATE catalogo SET principio_ativo='Dipirona Monoidratada' WHERE nome='Dipirona'")
+        self.e.adicionar("Novalgina", "Remédios", 1, "caixa", "botica", "2028-01-01")
+        self.e.con.execute("UPDATE catalogo SET principio_ativo='Dipirona Monoidratada' WHERE nome='Novalgina'")
+
+    def tearDown(self):
+        fechar_tudo()
+
+    def _nomes(self, texto):
+        return [i["nome"] for i in self.e.busca_rapida(texto)]
+
+    def test_comeca_antes_de_contem(self):
+        # os dois que começam com "leite" (o que vence antes primeiro), depois o que só tem a palavra
+        self.assertEqual(self._nomes("leite"), ["Leite", "Leite condensado", "Pão de leite"])
+
+    def test_sem_acento_e_todos_os_locais(self):
+        r = self.e.busca_rapida("PAO")
+        self.assertEqual([(i["nome"], i["local"]) for i in r], [("Pão de leite", "despensa")])
+
+    def test_principio_ativo_depois_do_nome(self):
+        self.assertEqual(self._nomes("dipirona"), ["Dipirona", "Novalgina"])
+
+    def test_vazio_nao_acha_nada(self):
+        self.assertEqual(self._nomes("   "), [])
+        self.assertEqual(self._nomes("xyz"), [])

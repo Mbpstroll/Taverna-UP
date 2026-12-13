@@ -77,7 +77,33 @@ Modal {
         aviso = ""
         recarregar()
         open()
-        if (destacarId) timerDestaque.restart()
+        if (destacarId) {
+            timerDestaque.restart()
+            Qt.callLater(mostrarDestacado)
+        }
+    }
+
+    // B-04: busca rápida abre o local já filtrado pelo nome, com o item piscando
+    function abrirBuscado(novoLocal, idDestaque, nome) {
+        abrirEm(novoLocal, idDestaque)
+        filtros.busca = nome
+        recarregar()
+        Qt.callLater(mostrarDestacado)
+    }
+
+    // rola até o item destacado (vindo do quadro ou da busca rápida, B-04)
+    function mostrarDestacado() {
+        const i = dados.itens.findIndex(x => x.id === destacarId)
+        if (i < 0) return
+        lista.positionViewAtIndex(i, ListView.Center)
+        grade.positionViewAtIndex(i, GridView.Center)
+    }
+
+    // B-02: "Guardar" na lista de compras abre o local com o cadastro já preenchido
+    function guardarNovo(novoLocal, nome, quantidade, unidade) {
+        abrirEm(novoLocal, 0)
+        formAberto = true
+        Qt.callLater(() => formulario.preencher(nome, quantidade, unidade))
     }
 
     function abrirFormulario() {
@@ -237,6 +263,7 @@ Modal {
                 item: modelData
                 mostrarEtiquetas: campoSintoma.text !== ""
                 destacado: m.destacarId === modelData.id || formulario.editandoId === modelData.id
+                piscar: m.destacarId === modelData.id
                 onEditar: { m.formAberto = true; formulario.editar(modelData) }
                 onVerFoto: (url, legenda) => ampliar.mostrar(url, legenda, modelData.nome)
                 onAbrir: painelAbrir.mostrar(modelData)
@@ -279,6 +306,7 @@ Modal {
                     anchors.margins: 5
                     item: modelData
                     destacado: m.destacarId === modelData.id || formulario.editandoId === modelData.id
+                    piscar: m.destacarId === modelData.id
                     onEditar: { m.formAberto = true; formulario.editar(modelData) }
                     onVerFoto: (url, legenda) => ampliar.mostrar(url, legenda, modelData.nome)
                     onAbrir: painelAbrir.mostrar(modelData)

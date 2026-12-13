@@ -64,6 +64,19 @@ Rectangle {
         focar()
     }
 
+    // B-02: "Guardar" da lista de compras. Nome, quantidade e unidade já vêm; o foco vai pra validade
+    function preencher(nome, quantidade, unidade) {
+        limpar()
+        campoNome.text = nome
+        campoNome.fechar()
+        const s = itens.sugestoes(nome, local).find(x => x.nome.toLowerCase() === nome.toLowerCase())
+        if (s) aplicarConhecido(s)
+        if (quantidade > 0) campoQtd.text = formato.numero(quantidade)
+        if (unidade) seletorUnidade.currentIndex = Math.max(0, estoque.unidades.indexOf(unidade))
+        atualizarApresentacoes("")
+        campoValidade.forceActiveFocus()
+    }
+
     // o +/− da linha mudou a quantidade do item que está sendo editado: o formulário acompanha
     function quantidadeMudou(item) {
         if (item.id === editandoId) campoQtd.text = formato.numero(item.quantidade)

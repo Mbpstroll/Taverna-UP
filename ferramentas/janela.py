@@ -20,7 +20,8 @@ from taverna.banco import Banco  # noqa: E402
 from taverna.estoque import Estoque  # noqa: E402
 from taverna.itens import Catalogo  # noqa: E402
 from taverna.alforjes import Alforjes  # noqa: E402
-from taverna.ponte import PonteAlforjes, PonteEstoque, PonteFormato, PonteItens, PonteReceitas  # noqa: E402
+from taverna.compras import Compras  # noqa: E402
+from taverna.ponte import PonteAlforjes, PonteCompras, PonteEstoque, PonteFormato, PonteItens, PonteReceitas  # noqa: E402
 from taverna.receitas import Receitas  # noqa: E402
 from taverna.receitas.importar import Importador  # noqa: E402
 from taverna.remedios.consulta import Remedios  # noqa: E402
@@ -58,15 +59,23 @@ class Janela:
             for nome, cat, qtd, un, local, dias in EXEMPLOS:
                 val = (date.today() + timedelta(days=dias)).isoformat() if dias is not None else None
                 self.estoque.adicionar(nome, cat, qtd, un, local, val)
+        self.compras = Compras(self.banco, self.catalogo)
+        if exemplos:  # B-02: leite com mínimo de 3 L (tem 2) e uma coisa posta à mão
+            self.compras.definir_minimo(self.catalogo.achar("Leite"), 3, "L")
+            self.compras.definir_minimo(self.catalogo.achar("Ovos"), 6, "un")
+            self.compras.adicionar("Fermento", "2", "pacote")
         self.receitas = Receitas(self.banco, self.catalogo)
         self.importador = Importador(self.receitas)
         if exemplos:
             self._receitas_exemplo()
         self.pontes = (PonteEstoque(self.estoque), PonteFormato(), PonteReceitas(self.receitas, self.importador),
-                       PonteItens(self.catalogo, self.remedios), PonteAlforjes(Alforjes(self.banco)))
+                       PonteItens(self.catalogo, self.remedios), PonteAlforjes(Alforjes(self.banco)),
+                       PonteCompras(self.compras))
         self.pontes[3].dadosMudaram.connect(self.pontes[0].dadosMudaram)
         self.pontes[3].dadosMudaram.connect(self.pontes[2].dadosMudaram)
         self.pontes[4].dadosMudaram.connect(self.pontes[0].dadosMudaram)
+        self.pontes[0].dadosMudaram.connect(self.pontes[5].dadosMudaram)
+        self.pontes[3].dadosMudaram.connect(self.pontes[5].dadosMudaram)
         self.avisos_qml = []
         self.engine = QQmlApplicationEngine()
         self.engine.warnings.connect(lambda ws: self.avisos_qml.extend(w.toString() for w in ws))
@@ -76,6 +85,7 @@ class Janela:
         ctx.setContextProperty("receitas", self.pontes[2])
         ctx.setContextProperty("itens", self.pontes[3])
         ctx.setContextProperty("alforjes", self.pontes[4])
+        ctx.setContextProperty("compras", self.pontes[5])
         with open(os.path.join(RAIZ, "VERSION"), encoding="utf-8") as f:
             ctx.setContextProperty("versaoApp", f.read().strip())
         cena = os.path.join(RAIZ, "assets", "scene")
@@ -195,10 +205,24 @@ class Janela:
         self.objeto("ModalQuadro").open()
         self.processar()
 
-    def tecla(self, key, texto=""):
+    def tecla(self, key, texto="", modificador=Qt.NoModifier):
         for tipo in (QEvent.KeyPress, QEvent.KeyRelease):
-            QGuiApplication.sendEvent(self.raiz, QKeyEvent(tipo, key, Qt.NoModifier, texto))
+            QGuiApplication.sendEvent(self.raiz, QKeyEvent(tipo, key, modificador, texto))
         self.processar(1)
+
+    def busca_rapida(self, texto):
+        """Ctrl+K e digita (B-04)."""
+        self.tecla(Qt.Key_K, "", Qt.ControlModifier)
+        self.processar(4)
+        self.digitar(texto)
+        self.processar(3)
+
+    def rolar_quadro_ate_o_fim(self):
+        """Rola o que estiver aberto até o fim (usado pra ver a lista de compras no quadro)."""
+        for o in self.todos_itens():
+            if o.metaObject().className() == "QQuickFlickable" and o.property("contentHeight") > o.property("height"):
+                o.setProperty("contentY", o.property("contentHeight") - o.property("height"))
+        self.processar()
 
     def digitar(self, texto):
         for ch in texto:
