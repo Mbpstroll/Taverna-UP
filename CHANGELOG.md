@@ -1,5 +1,11 @@
 # Changelog
 
+## v0.2.15 (2026-12-12): estoque em lista ou em blocos
+- Geladeira, despensa e botica ganharam duas formas de ver os itens: ☰ lista (como antes) e ▦ blocos, no estilo dos cartões de drinks e comidas. Os botões ficam na linha dos filtros, e o nome aparece ao passar o mouse
+- Cada bloco mostra a foto do item (ou a inicial), o nome, a categoria (ou o princípio ativo), o prazo, a faixa de cor da validade e a quantidade em destaque com − e +. Na botica tem também o "Abri". Clicar no bloco abre a edição, e clicar na foto amplia
+- A escolha fica guardada: o app abre do jeito que você deixou da última vez
+- O − [quantidade] + virou um componente só (ControleQuantidade), igual na lista e nos blocos
+
 ## v0.2.14 (2026-12-12): cadastro numa linha só
 - Validade foi pra mesma linha de Nome, Qtd., Unidade e Categoria (o Nome ficou mais estreito pra caber)
 - Saíram os atalhos de validade (+3 dias, +7 dias... e "Sem validade"): é só digitar a data. Campo vazio continua sendo "sem validade"

@@ -171,47 +171,9 @@ Rectangle {
                 ToolTip.visible: hovered; ToolTip.delay: 500
                 ToolTip.text: linha.item.abertoEm ? "Mudar ou desfazer a abertura" : "Abri hoje: a validade passa a contar da abertura"
             }
-            Botao {
-                texto: "−"; tipo: "suave"; compacto: true; width: 30
+            ControleQuantidade {
                 anchors.verticalCenter: parent.verticalCenter
-                enabled: linha.item.quantidade > 0
-                onClicked: estoque.mudarQuantidade(linha.item.id, -1)
-                ToolTip.visible: hovered; ToolTip.text: "Usei 1"; ToolTip.delay: 500
-            }
-            // quantidade em destaque entre o − e o +
-            Rectangle {
-                objectName: "caixaQuantidade"
-                anchors.verticalCenter: parent.verticalCenter
-                width: Math.max(56, numeroQtd.implicitWidth + 16)
-                height: 44
-                radius: 8
-                color: "#FFFFFF"
-                border.color: linha.acabou ? Tema.papelLinha : Tema.madeiraClara
-                border.width: 1
-                Column {
-                    anchors.centerIn: parent
-                    spacing: -2
-                    Text {
-                        id: numeroQtd
-                        anchors.horizontalCenter: parent.horizontalCenter
-                        text: formato.numero(linha.item.quantidade)
-                        color: linha.acabou ? Tema.textoFraco : Tema.texto
-                        font.pixelSize: Tema.fonte + 6
-                        font.bold: true
-                    }
-                    Text {
-                        anchors.horizontalCenter: parent.horizontalCenter
-                        text: formato.unidade(linha.item.quantidade, linha.item.unidade)
-                        color: Tema.textoSuave
-                        font.pixelSize: Tema.fontePequena - 1
-                    }
-                }
-            }
-            Botao {
-                texto: "+"; tipo: "suave"; compacto: true; width: 30
-                anchors.verticalCenter: parent.verticalCenter
-                onClicked: estoque.mudarQuantidade(linha.item.id, 1)
-                ToolTip.visible: hovered; ToolTip.text: "Mais 1"; ToolTip.delay: 500
+                item: linha.item
             }
             Botao {
                 anchors.verticalCenter: parent.verticalCenter

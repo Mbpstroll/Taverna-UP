@@ -1,7 +1,7 @@
 """Tira prints do app com dados de exemplo, sem abrir janela.
 
     python3 ferramentas/captura.py [tela] [saida.png]
-    telas: cena, hover, geladeira, despensa, botica, alforjes, quadro,
+    telas: cena, hover, geladeira, despensa, botica, blocos-<local>, alforjes, quadro,
            drinks, comidas, receita, editor, importar, livro, item, juntar
 """
 import os
@@ -18,6 +18,10 @@ def main():
     j = Janela()
     if tela in ("geladeira", "despensa", "botica"):
         j.abrir_estoque(tela)
+        j.visao("lista")
+    elif tela.startswith("blocos-"):  # blocos-geladeira, blocos-botica...
+        j.abrir_estoque(tela.split("-", 1)[1])
+        j.visao("blocos")
     elif tela == "alforjes":
         m = j.abrir_estoque("botica")
         j.objeto("ModalEstoque").setProperty("aba", "alforjes")

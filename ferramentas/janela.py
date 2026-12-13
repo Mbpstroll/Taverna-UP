@@ -44,6 +44,11 @@ class Janela:
             from tests import rede_falsa
             rede_falsa.instalar()
         self.app = QGuiApplication.instance() or QGuiApplication(sys.argv)
+        # preferências da tela (ex: lista ou blocos) dos testes ficam separadas das do Miguel
+        self.app.setApplicationName("Taverna UP (testes)")
+        self.app.setOrganizationName("Taverna UP (testes)")
+        from PySide6.QtCore import QStandardPaths
+        QStandardPaths.setTestModeEnabled(True)
         QQuickStyle.setStyle("Basic")
         self.banco = Banco()
         self.catalogo = Catalogo(self.banco)
@@ -79,6 +84,7 @@ class Janela:
         ctx.setContextProperty("pastaCenario", QUrl.fromLocalFile(cena + "/"))
         self.engine.load(QUrl.fromLocalFile(os.path.join(RAIZ, "qml", "Main.qml")))
         self.raiz = self.engine.rootObjects()[0]
+        self.objeto("ModalEstoque").setProperty("visao", "lista")  # começa sempre igual, não importa o que ficou guardado
         self.raiz.setWidth(largura)
         self.raiz.setHeight(altura)
         self.processar()
@@ -145,6 +151,11 @@ class Janela:
         for filho in item.childItems():
             yield filho
             yield from self.todos_itens(filho)
+
+    def visao(self, nome):
+        """'lista' ou 'blocos'"""
+        self.objeto("ModalEstoque").setProperty("visao", nome)
+        self.esperar(0.3)  # a grade cria os cartões depois de ganhar tamanho
 
     def abrir_formulario(self):
         """Clica em "+ Guardar item novo" (o formulário começa recolhido) e espera o foco ir pro Nome."""

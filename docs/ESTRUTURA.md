@@ -64,7 +64,7 @@ Leia isto antes de mexer no código. Serve pra achar o arquivo certo sem abrir o
 | `ui/CampoItem.qml` | Nome de item com autocompletar da lista central (estoque e receitas usam o mesmo); mostra o princípio ativo e a etiqueta "catálogo" nos remédios |
 | `ui/MarcaItem.qml`, `ui/EtiquetaNovo.qml` | Foto do item ou inicial; etiqueta "item novo" |
 | `cenario/` | Imagem + contornos clicáveis (lê `assets/scene/hotspots.json`) |
-| `estoque/` | ModalEstoque (na botica: abas Armário e Alforjes, busca por sintoma), FormularioItem (na botica: apresentação opcional), CampoValidade, BarraFiltros, LinhaItem (remédio: princípio ativo, apresentação, fotos, "abri"), PainelAbrir |
+| `estoque/` | ModalEstoque (visão lista ou blocos, guardada com Settings; na botica: abas Armário e Alforjes, busca por sintoma), CartaoItem (bloco), ControleQuantidade (− quantidade +), FormularioItem (na botica: apresentação opcional), CampoValidade, BarraFiltros, LinhaItem (remédio: princípio ativo, apresentação, fotos, "abri"), PainelAbrir |
 | `quadro/` | Quadro de avisos (ModalQuadro, SecaoAviso, LinhaAviso): vencidos, vencendo, alforjes, remédios pra conferir |
 | `alforjes/` | Aba "Alforjes" da botica: PainelAlforjes (lista e montar novo) e DetalheKit (o que está dentro e pegar da botica) |
 | `receitas/ModalReceitas.qml` | Livro do barman/cozinheiro; troca entre as 4 telas abaixo |

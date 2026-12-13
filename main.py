@@ -38,6 +38,7 @@ def abrir_app():
     QQuickStyle.setStyle("Basic")
     app = QGuiApplication(sys.argv)
     app.setApplicationName("Taverna UP")
+    app.setOrganizationName("Taverna UP")  # preferências da tela (ex: lista ou blocos) em ~/.config/Taverna UP/
     app.setApplicationVersion(versao())
     app.setDesktopFileName("taverna-up")
     icone = os.path.join(APP_DIR, "assets", "icon.png")

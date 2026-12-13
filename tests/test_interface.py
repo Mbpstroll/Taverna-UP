@@ -76,6 +76,7 @@ class TestInterface(unittest.TestCase):
     def test_busca_e_nomes_continuam_depois_de_filtros_e_quantidade(self):
         """Pedido do Miguel (v0.2.12): o campo Buscar e os nomes não podem sumir."""
         self.j.abrir_estoque("geladeira")
+        self.j.visao("lista")
         m = self.j.objeto("ModalEstoque")
         filtros = self.j.objeto("BarraFiltros")
         for filtro in ("vencido", "vencendo", "ok", "todos"):
@@ -95,13 +96,28 @@ class TestInterface(unittest.TestCase):
 
     def test_nomes_da_botica_inteiros(self):
         self.j.abrir_estoque("botica")
+        self.j.visao("lista")
         nomes = [o for o in self.j.todos_itens() if o.isVisible() and o.objectName() == "nomeItem"]
         self.assertTrue(nomes)
         self.assertTrue(all(n.width() >= n.implicitWidth() for n in nomes), "nome cortado")
         self.j.objeto("ModalEstoque").close()
 
+    def test_visao_em_blocos(self):
+        self.j.abrir_estoque("botica")
+        self.j.visao("blocos")
+        visiveis = [o for o in self.j.todos_itens() if o.isVisible()]
+        cartoes = [o for o in visiveis if o.objectName() == "nomeCartao"]
+        self.assertEqual(len(cartoes), len(self.j.estoque.itens("botica")))
+        self.assertFalse([o for o in visiveis if o.objectName() == "nomeItem"])  # a lista some
+        caixas = [o for o in visiveis if o.objectName() == "caixaQuantidade"]
+        self.assertEqual(len(caixas), len(cartoes))
+        self.j.visao("lista")
+        self.assertTrue([o for o in self.j.todos_itens() if o.isVisible() and o.objectName() == "nomeItem"])
+        self.j.objeto("ModalEstoque").close()
+
     def test_quantidade_em_destaque(self):
         self.j.abrir_estoque("despensa")
+        self.j.visao("lista")
         caixas = [o for o in self.j.todos_itens() if o.objectName() == "caixaQuantidade" and o.isVisible()]
         self.assertEqual(len(caixas), len(self.j.estoque.itens("despensa")))
         self.j.objeto("ModalEstoque").close()

@@ -1,4 +1,5 @@
 // Modal de estoque: usado pela geladeira mágica, despensa e botica
+import QtCore
 import QtQuick
 import QtQuick.Controls
 import QtQuick.Layouts
@@ -11,9 +12,20 @@ Modal {
 
     property string local: "geladeira"
     property int destacarId: 0
+    readonly property string textoVazio: campoSintoma.text && local === "botica"
+        ? "Nenhum remédio em casa marcado pra \"" + campoSintoma.text + "\"."
+        : contagem.total === 0
+          ? "Nada guardado aqui ainda.\nClique em \"+ Guardar item novo\" lá em cima."
+          : "Nenhum item nesse filtro."
     property bool formAberto: false   // "Guardar item novo" começa recolhido: o foco é a lista
     property string aviso: ""
-    property string aba: "armario"   // botica: armario | alforjes (B-21)
+    property string aba: "armario"
+    property string visao: "lista"   // lista | blocos (fica guardada entre as aberturas do app)
+
+    Settings {
+        category: "estoque"
+        property alias visao: m.visao
+    }   // botica: armario | alforjes (B-21)
     // vem pronto do Python: { itens: [...filtrados], contagem: {total, vencido, vencendo, ok} }
     property var dados: ({ itens: [], contagem: { total: 0, vencido: 0, vencendo: 0, ok: 0 } })
     readonly property var contagem: dados.contagem
@@ -149,6 +161,14 @@ Modal {
                 onFiltroChanged: if (m.visible) m.recarregar()
                 onBuscaChanged: if (m.visible) m.recarregar()
             }
+            Chip {
+                objectName: "visaoLista"; texto: "☰"; ativo: m.visao === "lista"; onClicked: m.visao = "lista"
+                ToolTip.visible: hovered; ToolTip.text: "Ver em lista"; ToolTip.delay: 400
+            }
+            Chip {
+                objectName: "visaoBlocos"; texto: "▦"; ativo: m.visao === "blocos"; onClicked: m.visao = "blocos"
+                ToolTip.visible: hovered; ToolTip.text: "Ver em blocos"; ToolTip.delay: 400
+            }
             Text {
                 visible: m.aviso !== "" && !m.formAberto && m.local !== "botica"
                 text: m.aviso
@@ -190,7 +210,7 @@ Modal {
 
         ListView {
             id: lista
-            visible: m.aba === "armario"
+            visible: m.aba === "armario" && m.visao === "lista"
             Layout.fillWidth: true
             Layout.fillHeight: true
             clip: true
@@ -217,11 +237,50 @@ Modal {
                 wrapMode: Text.WordWrap
                 visible: lista.count === 0
                 textFormat: Text.PlainText
-                text: campoSintoma.text && m.local === "botica"
-                      ? "Nenhum remédio em casa marcado pra \"" + campoSintoma.text + "\"."
-                      : m.contagem.total === 0
-                        ? "Nada guardado aqui ainda.\nClique em \"+ Guardar item novo\" lá em cima."
-                        : "Nenhum item nesse filtro."
+                text: m.textoVazio
+                color: Tema.textoFraco
+                font.pixelSize: Tema.fonte + 1
+            }
+        }
+
+        // visão em blocos, como os cartões de drinks e comidas
+        GridView {
+            id: grade
+            objectName: "gradeEstoque"
+            visible: m.aba === "armario" && m.visao === "blocos"
+            Layout.fillWidth: true
+            Layout.fillHeight: true
+            clip: true
+            readonly property int colunas: Math.max(2, Math.floor(width / 210))
+            cellWidth: Math.floor((width - 12) / colunas)
+            cellHeight: m.local === "botica" ? 300 : 266
+            model: m.dados.itens
+            boundsBehavior: Flickable.StopAtBounds
+            ScrollBar.vertical: ScrollBar { policy: ScrollBar.AsNeeded }
+
+            delegate: Item {
+                required property var modelData
+                width: grade.cellWidth
+                height: grade.cellHeight
+                CartaoItem {
+                    anchors.fill: parent
+                    anchors.margins: 5
+                    item: modelData
+                    destacado: m.destacarId === modelData.id || formulario.editandoId === modelData.id
+                    onEditar: { m.formAberto = true; formulario.editar(modelData) }
+                    onVerFoto: (url, legenda) => ampliar.mostrar(url, legenda, modelData.nome)
+                    onAbrir: painelAbrir.mostrar(modelData)
+                }
+            }
+
+            Text {
+                anchors.centerIn: parent
+                width: parent.width * 0.7
+                horizontalAlignment: Text.AlignHCenter
+                wrapMode: Text.WordWrap
+                visible: grade.count === 0
+                textFormat: Text.PlainText
+                text: m.textoVazio
                 color: Tema.textoFraco
                 font.pixelSize: Tema.fonte + 1
             }
