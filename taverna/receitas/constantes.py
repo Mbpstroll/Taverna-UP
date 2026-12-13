@@ -1,14 +1,11 @@
-"""Tipos e categorias das receitas."""
+"""Tipos, unidades e fontes das receitas."""
 
 TIPOS = {
     "drink": {"titulo": "Barman", "subtitulo": "Drinks", "fonte": "thecocktaildb"},
     "comida": {"titulo": "Cozinheiro", "subtitulo": "Comidas", "fonte": "themealdb"},
 }
 
-CATEGORIAS = {
-    "drink": ["Com álcool", "Sem álcool"],
-    "comida": ["Entrada", "Prato principal", "Sobremesa", "Lanche"],
-}
+# As categorias ficam no banco (B-27): as de fábrica entram na migração 7 e podem ser renomeadas
 
 # unidades sugeridas no editor de ingredientes
 UNIDADES = ["ml", "L", "g", "kg", "un", "xícara", "colher (sopa)", "colher (chá)", "pitada", "pingo",

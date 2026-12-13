@@ -7,7 +7,7 @@ import "../ui"
 Modal {
     id: mr
     property string tipo: "drink"
-    property string modo: "lista"      // lista | detalhe | editor | importar
+    property string modo: "lista"      // lista | detalhe | editor | importar | categorias
     readonly property var info: receitas.tipos[tipo] || ({})
 
     titulo: (info.titulo || "") + "  ·  " + (info.subtitulo || "")
@@ -32,7 +32,7 @@ Modal {
     StackLayout {
         anchors.fill: parent
         anchors.margins: 18
-        currentIndex: ["lista", "detalhe", "editor", "importar"].indexOf(mr.modo)
+        currentIndex: ["lista", "detalhe", "editor", "importar", "categorias"].indexOf(mr.modo)
 
         PainelLista {
             id: lista
@@ -40,6 +40,7 @@ Modal {
             onAbrir: receitaId => mr.ver(receitaId)
             onNova: mr.editar(0)
             onImportar: { importador.reiniciar(); mr.modo = "importar" }
+            onGerenciar: mr.modo = "categorias"
         }
         DetalheReceita {
             id: detalhe
@@ -57,6 +58,11 @@ Modal {
             tipo: mr.tipo
             onVoltar: mr.modo = "lista"
             onAbrir: receitaId => mr.ver(receitaId)
+        }
+        GerenciarCategorias {
+            id: gerenciar
+            tipo: mr.tipo
+            onVoltar: mr.modo = "lista"
         }
     }
 }

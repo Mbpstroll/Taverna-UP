@@ -64,6 +64,12 @@ class PonteItens(QObject):
         """Apresentações do remédio no catálogo (500 mg, gotas...). Vazio se não for do catálogo."""
         return self.remedios.apresentacoes(nome) if self.remedios is not None else []
 
+    @Slot(str, result=str)
+    def fotoDoNome(self, nome):
+        """URL da foto do item com esse nome ('' se não existe ou não tem foto). Usado nos blocos do editor de receita."""
+        item_id = self.catalogo.achar(nome) if nome.strip() else None
+        return _url(self.catalogo.foto(item_id)) if item_id else ""
+
     @Slot(str, result=bool)
     def itemNovo(self, nome):
         """True se o nome ainda não existe na lista (mostra a etiqueta "item novo")."""

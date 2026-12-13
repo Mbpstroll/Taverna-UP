@@ -34,7 +34,8 @@ class TestRepositorio(unittest.TestCase):
         self.r.salvar({"id": 0, "tipo": "comida", "nome": "Bolo", "categoria": "Sobremesa"})
         lista = self.r.listar("drink")
         self.assertEqual(lista["contagem"]["total"], 2)
-        self.assertEqual(lista["contagem"]["Sem álcool"], 1)
+        sem_alcool = str(self.r.categorias.por_nome("drink", "Sem álcool"))
+        self.assertEqual(lista["contagem"][sem_alcool], 1)
         self.assertEqual([i["nome"] for i in self.r.listar("drink", "Sem álcool")["itens"]], ["Limonada"])
         self.assertEqual([i["nome"] for i in self.r.listar("drink", busca="limao")["itens"]], ["Caipirinha"])  # pelo ingrediente
         self.assertEqual([i["nome"] for i in self.r.listar("drink", busca="lim")["itens"]], ["Caipirinha", "Limonada"])

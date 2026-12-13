@@ -4,7 +4,8 @@ from datetime import datetime
 from ..util.texto import sem_acento
 from .. import fotos
 from . import medidas
-from .constantes import CATEGORIAS, FONTES, TIPOS
+from .categorias import Categorias
+from .constantes import FONTES, TIPOS
 
 
 def _agora():
@@ -16,6 +17,7 @@ class Receitas:
         from ..itens import Catalogo  # import aqui pra evitar ciclo
         self.con = banco.con
         self.catalogo = catalogo or Catalogo(banco)
+        self.categorias = Categorias(banco)
 
     # ---------- leitura ----------
     def _ingredientes(self, receita_id):
@@ -34,11 +36,14 @@ class Receitas:
         ]
 
     def _resumo(self, r):
+        cats = self.categorias.da_receita(r["id"])
         return {
             "id": r["id"],
             "tipo": r["tipo"],
             "nome": r["nome"],
-            "categoria": r["categoria"],
+            "categoria": " · ".join(c["nome"] for c in cats) or r["categoria"],
+            "categorias": [c["nome"] for c in cats],
+            "categoriaIds": [c["id"] for c in cats],
             "foto": fotos.caminho(r["foto"]),
             "favorita": bool(r["favorita"]),
             "fonte": r["fonte"],
@@ -46,23 +51,28 @@ class Receitas:
             "temPreparo": bool((r["preparo"] or "").strip()),
         }
 
-    def listar(self, tipo, categoria="", busca="", so_favoritas=False):
-        """Lista resumida (sem ingredientes) + contagem por categoria."""
+    def listar(self, tipo, categoria=0, busca="", so_favoritas=False):
+        """Lista resumida (sem ingredientes) + contagem por categoria (chave = id em texto).
+        categoria: id (ou nome, pra quem chama de fora da tela); 0/"" = todas."""
+        if isinstance(categoria, str):
+            categoria = int(categoria) if categoria.isdigit() else (self.categorias.por_nome(tipo, categoria) if categoria else 0)
         linhas = self.con.execute("SELECT * FROM receitas WHERE tipo=? ORDER BY nome COLLATE NOCASE", (tipo,)).fetchall()
-        contagem = {c: 0 for c in CATEGORIAS.get(tipo, [])}
+        contagem = {str(c["id"]): 0 for c in self.categorias.listar(tipo)}
         contagem["favoritas"] = 0
         termo = sem_acento(busca)
         itens = []
         for r in linhas:
-            contagem[r["categoria"]] = contagem.get(r["categoria"], 0) + 1
+            resumo = self._resumo(r)
+            for cid in resumo["categoriaIds"]:
+                contagem[str(cid)] = contagem.get(str(cid), 0) + 1
             contagem["favoritas"] += 1 if r["favorita"] else 0
-            if categoria and r["categoria"] != categoria:
+            if categoria and categoria not in resumo["categoriaIds"]:
                 continue
             if so_favoritas and not r["favorita"]:
                 continue
             if termo and termo not in sem_acento(r["nome"]) and not self._tem_ingrediente(r["id"], termo):
                 continue
-            itens.append(self._resumo(r))
+            itens.append(resumo)
         contagem["total"] = len(linhas)
         return {"itens": itens, "contagem": contagem}
 
@@ -98,9 +108,8 @@ class Receitas:
         nome = (dados.get("nome") or "").strip()
         if not nome:
             raise ValueError("A receita precisa de um nome.")
-        categoria = dados.get("categoria") or CATEGORIAS[tipo][0]
-        if categoria not in CATEGORIAS[tipo]:
-            raise ValueError("Categoria inválida.")
+        ids_categorias = self.categorias.ids_validos(tipo, dados.get("categorias"), dados.get("categoria") or "")
+        categoria = self.con.execute("SELECT nome FROM receita_categorias WHERE id=?", (ids_categorias[0],)).fetchone()[0]
         ingredientes = [dict(i) for i in (dados.get("ingredientes") or []) if (i.get("nome") or "").strip()]
         for ing in ingredientes:  # confere tudo antes de gravar
             ing["quantidade"] = medidas.ler_quantidade(ing.get("quantidade"))
@@ -129,6 +138,7 @@ class Receitas:
             )
             receita_id = cur.lastrowid
 
+        self.categorias.definir(receita_id, ids_categorias)
         for ordem, ing in enumerate(ingredientes):
             qtd = medidas.ler_quantidade(ing.get("quantidade"))
             unidade = (ing.get("unidade") or "").strip()

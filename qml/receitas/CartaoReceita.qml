@@ -68,8 +68,15 @@ Rectangle {
             wrapMode: Text.WordWrap
         }
         RowLayout {
+            Layout.fillWidth: true
             spacing: 6
-            Text { text: c.receita.categoria; color: Tema.textoSuave; font.pixelSize: Tema.fontePequena + 1 }
+            Text {
+                Layout.fillWidth: true
+                text: c.receita.categoria
+                color: Tema.textoSuave
+                font.pixelSize: Tema.fontePequena + 1
+                elide: Text.ElideRight
+            }
             Rectangle {
                 visible: !c.receita.temPreparo
                 radius: 8

@@ -228,6 +228,52 @@ def _v6_botica(con):
     """)
 
 
+# Categorias que já vêm com o app (fixas aqui: a migração não pode mudar se as constantes mudarem)
+_CATEGORIAS_V7 = {
+    "drink": ["Com álcool", "Sem álcool"],
+    "comida": ["Entrada", "Prato principal", "Sobremesa", "Lanche"],
+}
+
+
+def _v7_categorias_receitas(con):
+    """B-27: categorias de receita editáveis e até 3 por receita (como etiquetas).
+    receitas.categoria fica só como cópia do nome da primeira, pra bancos antigos."""
+    con.executescript("""
+    CREATE TABLE IF NOT EXISTS receita_categorias (
+        id INTEGER PRIMARY KEY AUTOINCREMENT,
+        tipo TEXT NOT NULL CHECK (tipo IN ('drink','comida')),
+        nome TEXT NOT NULL,
+        chave TEXT NOT NULL,
+        original TEXT,
+        padrao INTEGER NOT NULL DEFAULT 0,
+        ordem INTEGER NOT NULL DEFAULT 0,
+        UNIQUE (tipo, chave)
+    );
+    CREATE TABLE IF NOT EXISTS receita_tags (
+        receita_id INTEGER NOT NULL REFERENCES receitas(id) ON DELETE CASCADE,
+        categoria_id INTEGER NOT NULL REFERENCES receita_categorias(id) ON DELETE RESTRICT,
+        ordem INTEGER NOT NULL DEFAULT 0,
+        PRIMARY KEY (receita_id, categoria_id)
+    );
+    CREATE INDEX IF NOT EXISTS idx_receita_tags_categoria ON receita_tags(categoria_id);
+    """)
+    ids = {}
+    for tipo, nomes in _CATEGORIAS_V7.items():
+        for ordem, nome in enumerate(nomes):
+            cur = con.execute(
+                "INSERT INTO receita_categorias(tipo,nome,chave,original,padrao,ordem) VALUES (?,?,?,?,1,?)",
+                (tipo, nome, sem_acento(nome), nome, ordem))
+            ids[(tipo, sem_acento(nome))] = cur.lastrowid
+    for r in con.execute("SELECT id, tipo, categoria FROM receitas").fetchall():
+        chave = (r[1], sem_acento(r[2] or ""))
+        if chave not in ids:  # categoria desconhecida num banco antigo: vira uma categoria criada
+            cur = con.execute(
+                "INSERT INTO receita_categorias(tipo,nome,chave,padrao,ordem) VALUES (?,?,?,0,100)",
+                (r[1], r[2], chave[1]))
+            ids[chave] = cur.lastrowid
+        con.execute("INSERT INTO receita_tags(receita_id,categoria_id,ordem) VALUES (?,?,0)", (r[0], ids[chave]))
+
+
 # (versão, função). Nunca mude uma migração já lançada: crie a próxima.
 MIGRACOES = [
     (1, _v1_sugestoes_iniciais),
@@ -236,6 +282,7 @@ MIGRACOES = [
     (4, _v4_lista_central),
     (5, _v5_remedios),
     (6, _v6_botica),
+    (7, _v7_categorias_receitas),
 ]
 
 

@@ -55,9 +55,37 @@ class PonteReceitas(QObject):
     def unidades(self):
         return constantes.UNIDADES
 
+    @Property(int, constant=True)
+    def maxCategorias(self):
+        from ..receitas.categorias import MAX_POR_RECEITA
+        return MAX_POR_RECEITA
+
+    # ---------- categorias (B-27) ----------
     @Slot(str, result="QVariant")
     def categorias(self, tipo):
-        return constantes.CATEGORIAS.get(tipo, [])
+        """[{id, nome, padrao, receitas}]"""
+        return self.receitas.categorias.listar(tipo)
+
+    def _categoria(self, acao, *args):
+        try:
+            resultado = acao(*args)
+        except ValueError as e:
+            self.erro.emit(str(e))
+            return None
+        self.dadosMudaram.emit()
+        return resultado
+
+    @Slot(str, str, result=int)
+    def criarCategoria(self, tipo, nome):
+        return self._categoria(self.receitas.categorias.criar, tipo, nome) or 0
+
+    @Slot(int, str, result=bool)
+    def renomearCategoria(self, categoria_id, nome):
+        return self._categoria(lambda: self.receitas.categorias.renomear(categoria_id, nome) or True) is not None
+
+    @Slot(int, int, result=bool)
+    def apagarCategoria(self, categoria_id, destino_id):
+        return self._categoria(lambda: self.receitas.categorias.apagar(categoria_id, destino_id) or True) is not None
 
     @Property(bool, notify=ocupadoMudou)
     def ocupado(self):
@@ -68,7 +96,7 @@ class PonteReceitas(QObject):
         self.ocupadoMudou.emit()
 
     # ---------- leitura ----------
-    @Slot(str, str, str, bool, result="QVariant")
+    @Slot(str, int, str, bool, result="QVariant")
     def listar(self, tipo, categoria, busca, soFavoritas):
         r = self.receitas.listar(tipo, categoria, busca, soFavoritas)
         r["itens"] = [_com_urls(i) for i in r["itens"]]
@@ -84,6 +112,7 @@ class PonteReceitas(QObject):
     def salvar(self, dados):
         d = dict(dados.toVariant()) if hasattr(dados, "toVariant") else dict(dados)
         d["ingredientes"] = [dict(i) for i in (d.get("ingredientes") or [])]
+        d["categorias"] = [int(i) for i in (d.get("categorias") or [])]
         try:
             receita_id = self.receitas.salvar(d)
         except ValueError as e:

@@ -15,7 +15,7 @@ Leia isto antes de mexer no código. Serve pra achar o arquivo certo sem abrir o
 | Arquivo | O que faz |
 |---|---|
 | `banco/conexao.py` | Abre o SQLite (`~/.local/share/taverna-up/taverna.db`, ou `TAVERNA_DB`); faz cópia de segurança antes de atualizar o esquema (guarda as 3 últimas) |
-| `banco/esquema.py` | Tabelas e migrações (v4 = lista central, v5 = remédios, v6 = botica: cartela, abri, etiquetas, alforjes) |
+| `banco/esquema.py` | Tabelas e migrações (v4 = lista central, v5 = remédios, v6 = botica: cartela, abri, etiquetas, alforjes, v7 = categorias de receita) |
 | `banco/dados_iniciais.py` | Nomes que já vêm na lista na primeira vez |
 | `itens/nomes.py` | O que conta como "o mesmo item": sem acento, maiúscula e singular/plural; tipo de medida pela unidade |
 | `itens/catalogo.py` | Classe `Catalogo` (lista central): achar sem duplicar, criar, autocompletar, listar com filtros, onde é usado |
@@ -27,8 +27,9 @@ Leia isto antes de mexer no código. Serve pra achar o arquivo certo sem abrir o
 | `estoque/validade.py` | Status (vencido/vencendo/ok), texto do prazo, atalhos, leitura de datas digitadas |
 | `estoque/repositorio.py` | Classe `Estoque`: entradas do estoque (apontam pro item da lista), filtros, estados do cenário, alertas, `pra_conferir` (remédio sem data), abrir / desfazer abertura, filtro por sintoma |
 | `estoque/formatar.py` | Números e quantidades em texto ("6 latas", "2,5") |
-| `receitas/constantes.py` | Tipos (drink/comida), categorias, unidades |
-| `receitas/repositorio.py` | Classe `Receitas`: listar com filtros, obter, salvar (ingredientes apontam pro item da lista), favoritar, apagar |
+| `receitas/constantes.py` | Tipos (drink/comida), unidades (as categorias de fábrica ficam na migração 7) |
+| `receitas/categorias.py` | Classe `Categorias` (B-27): criar, renomear, apagar (só as criadas; receitas vão pra outra), até 3 por receita, achar pelo nome atual ou de fábrica (a importação usa o de fábrica) |
+| `receitas/repositorio.py` | Classe `Receitas`: listar com filtros (categoria por id), obter, salvar (ingredientes apontam pro item da lista; 1 a 3 categorias), favoritar, apagar |
 | `receitas/medidas.py` | Converte medidas das APIs (oz, cup, tsp...) e monta o texto ("1/2 xícara") |
 | `receitas/traducao.py` | Dicionário de ingredientes inglês -> português |
 | `receitas/importar.py` | Fluxo da importação (parte de rede em segundo plano, parte de banco na principal) |
@@ -47,13 +48,14 @@ Leia isto antes de mexer no código. Serve pra achar o arquivo certo sem abrir o
 | `avisos.py` | Notificação ao ligar o PC (`main.py --avisar`) |
 | `util/texto.py` | `sem_acento` |
 
-### Banco (esquema 6)
+### Banco (esquema 7)
 - `catalogo`: a lista central (nome, chave sem acento, foto e de onde veio, foto da cartela, padrões, tipo de medida, princípio ativo e prazo depois de aberto dos remédios)
 - `catalogo_etiquetas`: pra que serve cada remédio (B-18)
 - `kits` + `kit_itens`: alforjes (B-21)
 - `catalogo_nomes`: outros nomes de cada item (nome em inglês da API, nomes antigos)
 - `itens`: entradas do estoque (`item_id`, quantidade, unidade, local, validade, apresentação do remédio, aberto em e prazo depois de aberto)
-- `receitas` + `receita_ingredientes` (`item_id`, quantidade, unidade)
+- `receitas` + `receita_ingredientes` (`item_id`, quantidade, unidade). `receitas.categoria` virou só cópia do nome da primeira categoria
+- `receita_categorias` (tipo, nome, chave, nome de fábrica, padrão do app) + `receita_tags` (até 3 por receita, em ordem) (B-27)
 - Item em uso não pode ser apagado (`ON DELETE RESTRICT`)
 
 ## QML (`qml/`)
@@ -68,10 +70,12 @@ Leia isto antes de mexer no código. Serve pra achar o arquivo certo sem abrir o
 | `estoque/` | ModalEstoque (visão lista ou blocos, guardada com Settings; na botica: abas Armário e Alforjes, busca por sintoma), CartaoItem (bloco), ControleQuantidade (− quantidade +), FormularioItem (na botica: apresentação opcional), CampoValidade, BarraFiltros, LinhaItem (remédio: princípio ativo, apresentação, fotos, "abri"), PainelAbrir |
 | `quadro/` | Quadro de avisos (ModalQuadro, SecaoAviso, LinhaAviso): vencidos, vencendo, alforjes, remédios pra conferir; RelatorioBoticario (B-24) no topo, no começo do mês |
 | `alforjes/` | Aba "Alforjes" da botica: PainelAlforjes (lista e montar novo) e DetalheKit (o que está dentro e pegar da botica) |
-| `receitas/ModalReceitas.qml` | Livro do barman/cozinheiro; troca entre as 4 telas abaixo |
+| `receitas/ModalReceitas.qml` | Livro do barman/cozinheiro; troca entre as 5 telas abaixo |
 | `receitas/PainelLista.qml` + `CartaoReceita.qml` | Busca, categorias, favoritas e os cartões |
 | `receitas/DetalheReceita.qml` + `BlocoIngrediente.qml` | Receita aberta: nome e foto à esquerda, ingredientes em grade à direita (foto ou inicial), preparo embaixo |
-| `receitas/EditorReceita.qml` + `LinhaIngrediente.qml` | Criar/editar (foto, ingredientes com autocompletar, preparo) |
+| `receitas/EditorReceita.qml` + `EscolherCategorias.qml` | Criar/editar (foto, até 3 categorias com "+ Nova categoria", ingredientes, preparo) |
+| `receitas/IngredientesEditor.qml` + `BlocoEditarIngrediente.qml` + `LinhaIngrediente.qml` + `CampoUnidade.qml` | Ingredientes do editor em ▦ blocos (padrão) ou ☰ lista, escolha guardada (Settings "receitas"); autocompletar da lista central; foto do item no bloco (`itens.fotoDoNome`) |
+| `receitas/GerenciarCategorias.qml` + `LinhaCategoria.qml` | Botão "✎ Categorias" da lista: criar, renomear e apagar categorias (B-27) |
 | `receitas/ImportarReceitas.qml` + `ResultadoImportacao.qml` | Busca na internet com prévia |
 | `livro/ModalLivro.qml` | Livro de registros (janela do fundo); troca entre lista, item e juntar |
 | `livro/PainelItens.qml` + `CartaoItem.qml` | Busca, filtros (sem foto, sem uso, local) e os itens |

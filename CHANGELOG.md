@@ -1,5 +1,14 @@
 # Changelog
 
+## v0.2.18 (2026-12-13): categorias de receita e ingredientes em blocos
+- Categorias de receita (B-27), em drinks e comidas: cada receita pode ter até 3 categorias, marcadas como etiquetas no editor
+- "+ Nova categoria" direto no editor, já marcada na receita
+- Botão "✎ Categorias" na lista de receitas: criar, renomear e apagar. As que vêm com o app podem ser renomeadas, mas não apagadas. Ao apagar uma categoria com receitas, você escolhe pra qual elas vão
+- Filtros da lista com as suas categorias; o cartão e a receita aberta mostram todas as categorias da receita
+- A importação continua caindo na categoria certa mesmo depois de renomear as do app
+- Editor de receita: ingredientes em ▦ blocos (padrão) ou ☰ lista, com a escolha guardada. No bloco aparece a foto do item quando ele já existe no livro de registros
+- Banco: esquema 7 (cópia de segurança automática antes); as receitas antigas ficam na mesma categoria
+
 ## v0.2.17 (2026-12-12): relatório do boticário
 - Relatório do boticário (B-24): nos primeiros 7 dias de cada mês, o quadro de avisos abre com um resumo da botica. Mostra o que vence até o fim do mês seguinte (fora o que já aparece em "Vencidos" e "Vencendo") e os remédios parados há 6 meses ou mais, sem nenhuma mudança
 - Botão "Visto" esconde o relatório até o mês seguinte. Se não tiver nada pra mostrar, ele nem aparece

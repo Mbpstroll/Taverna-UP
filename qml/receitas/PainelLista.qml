@@ -8,24 +8,29 @@ import "../ui"
 ColumnLayout {
     id: p
     property string tipo: "drink"
-    property string categoria: ""
+    property int categoria: 0
     property bool soFavoritas: false
     property var dados: ({ itens: [], contagem: { total: 0, favoritas: 0 } })
-    readonly property var categorias: receitas.categorias(tipo)
+    property var categorias: []
 
     signal abrir(int receitaId)
     signal nova()
     signal importar()
+    signal gerenciar()
 
     spacing: 14
 
     function reiniciar() {
-        categoria = ""
+        categoria = 0
         soFavoritas = false
         campoBusca.text = ""
         recarregar()
     }
-    function recarregar() { dados = receitas.listar(tipo, categoria, campoBusca.text, soFavoritas) }
+    function recarregar() {
+        categorias = receitas.categorias(tipo)
+        if (categoria && !categorias.some(c => c.id === categoria)) categoria = 0   // foi apagada
+        dados = receitas.listar(tipo, categoria, campoBusca.text, soFavoritas)
+    }
 
     onVisibleChanged: if (visible) recarregar()
     onCategoriaChanged: recarregar()
@@ -54,23 +59,28 @@ ColumnLayout {
         spacing: 6
         Chip {
             texto: "Todas (" + p.dados.contagem.total + ")"
-            ativo: p.categoria === "" && !p.soFavoritas
-            onClicked: { p.soFavoritas = false; p.categoria = "" }
+            ativo: p.categoria === 0 && !p.soFavoritas
+            onClicked: { p.soFavoritas = false; p.categoria = 0 }
         }
         Repeater {
             model: p.categorias
             delegate: Chip {
-                required property string modelData
-                texto: modelData + " (" + (p.dados.contagem[modelData] || 0) + ")"
-                ativo: p.categoria === modelData
-                onClicked: { p.soFavoritas = false; p.categoria = modelData }
+                required property var modelData
+                texto: modelData.nome + " (" + (p.dados.contagem[String(modelData.id)] || 0) + ")"
+                ativo: p.categoria === modelData.id
+                onClicked: { p.soFavoritas = false; p.categoria = modelData.id }
             }
         }
         Chip {
             texto: "★ Favoritas (" + p.dados.contagem.favoritas + ")"
             ativo: p.soFavoritas
             corAtiva: "#B07A00"
-            onClicked: { p.categoria = ""; p.soFavoritas = !p.soFavoritas }
+            onClicked: { p.categoria = 0; p.soFavoritas = !p.soFavoritas }
+        }
+        Chip {
+            objectName: "chipGerenciarCategorias"
+            texto: "✎ Categorias"
+            onClicked: p.gerenciar()
         }
     }
 

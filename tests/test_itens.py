@@ -190,6 +190,7 @@ class TestAtualizacaoDoBanco(unittest.TestCase):
             self.assertEqual([i["nome"] for i in ings], ["Limão", "Rum branco"])
             self.assertTrue(ings[0]["foto"])
             self.assertEqual(c.achar("Light rum"), ings[1]["itemId"])
+            self.assertEqual(r.obter(1)["categorias"], ["Com álcool"])  # migração 7 (B-27)
             tabelas = {t[0] for t in banco.con.execute("SELECT name FROM sqlite_master WHERE type='table'")}
             self.assertNotIn("nomes_conhecidos", tabelas)
             self.assertNotIn("ingrediente_fotos", tabelas)

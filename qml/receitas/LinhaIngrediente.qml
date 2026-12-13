@@ -14,21 +14,7 @@ RowLayout {
     spacing: 6
 
     Campo { id: campoQtd; Layout.preferredWidth: 70; placeholderText: "qtd"; horizontalAlignment: Text.AlignHCenter }
-    Campo {
-        id: campoUnidade
-        Layout.preferredWidth: 150
-        placeholderText: "unidade"
-        // completa com a primeira unidade conhecida que começa igual
-        onTextEdited: {
-            if (text.length < 2) return
-            const achada = receitas.unidades.find(u => u.startsWith(text.toLowerCase()))
-            if (achada && achada !== text) {
-                const pos = text.length
-                text = achada
-                select(pos, achada.length)
-            }
-        }
-    }
+    CampoUnidade { id: campoUnidade; Layout.preferredWidth: 150 }
     CampoItem {
         id: campoNome
         Layout.fillWidth: true

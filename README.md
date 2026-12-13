@@ -15,8 +15,8 @@ A tela principal é a taverna vista de cima, com câmera fixa. Passar o mouse ac
 | Geladeira mágica | Comida e bebida que precisam de frio |
 | Despensa | Comida seca e bebidas fechadas |
 | Botica | Remédios, com catálogo da CMED, "abri", busca por sintoma e alforjes de viagem |
-| Barman | Receitas de drinks (com e sem álcool) |
-| Cozinheiro | Receitas de comida (entrada, prato principal, sobremesa, lanche) |
+| Barman | Receitas de drinks (com e sem álcool, e as categorias que você criar) |
+| Cozinheiro | Receitas de comida (entrada, prato principal, sobremesa, lanche, e as que você criar) |
 | Quadro de avisos | O que venceu, o que vence logo, remédios pra conferir a data, alforjes e o relatório do boticário |
 | Livro de registros | Lista central de todos os itens do app |
 
@@ -42,6 +42,8 @@ A tela principal é a taverna vista de cima, com câmera fixa. Passar o mouse ac
 **Receitas (barman e cozinheiro)**
 - Cadastro manual com foto, ingredientes e modo de preparo
 - Importação da TheCocktailDB e da TheMealDB: vem foto, nome, ingredientes e foto de cada ingrediente, traduzidos pro português e com as medidas convertidas (ml, g, xícara, colher). O modo de preparo é você quem escreve
+- Até 3 categorias por receita; dá pra criar, renomear e apagar categorias
+- Ingredientes do editor em blocos ou em lista
 - Favoritas com estrela, busca por nome ou ingrediente
 
 **Livro de registros (lista central de itens)**

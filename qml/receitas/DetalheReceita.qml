@@ -95,7 +95,10 @@ ColumnLayout {
                     RowLayout {
                         Layout.fillWidth: true
                         spacing: 8
-                        Chip { texto: d.r.categoria || ""; ativo: true; enabled: false }
+                        Repeater {
+                            model: d.r.categorias || []
+                            delegate: Chip { required property string modelData; texto: modelData; ativo: true; enabled: false }
+                        }
                         Item { Layout.fillWidth: true }
                         Text {
                             visible: (d.r.fonteNome || "") !== ""

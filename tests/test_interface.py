@@ -219,6 +219,91 @@ class TestInterface(unittest.TestCase):
         self.assertEqual(m.property("modo"), "detalhe")
         m.close()
 
+    def test_categorias_pela_tela(self):
+        """B-27: criar categoria na tela de gerenciar e marcar até 3 no editor."""
+        from PySide6.QtCore import QMetaObject, QObject, Q_ARG
+
+        def lista(v):
+            return v.toVariant() if hasattr(v, "toVariant") else v
+
+        m = self.j.abrir_receitas("drink")
+        m.setProperty("modo", "categorias")
+        self.j.processar()
+        g = self.j.por_nome("gerenciarCategorias")
+        self.assertTrue(g.property("visible"))
+        self.j.por_nome("campoCriarCategoria").setProperty("text", "Tropicais")
+        QMetaObject.invokeMethod(g, "criar")
+        self.j.processar()
+        cats = {c["nome"]: c["id"] for c in self.j.receitas.categorias.listar("drink")}
+        self.assertIn("Tropicais", cats)
+        self.assertEqual(len(lista(g.property("lista"))), len(cats))
+        m.close()
+
+        m = self.j.abrir_receitas("drink", "editor", 3)  # Negroni: Com álcool
+        ec = self.j.por_nome("escolherCategorias")
+        self.assertEqual(lista(ec.property("selecionadas")), [cats["Com álcool"]])
+        for cid in (cats["Tropicais"], cats["Sem álcool"]):
+            QMetaObject.invokeMethod(ec, "alternar", Q_ARG("QVariant", cid))
+        self.j.processar()
+        self.assertEqual(len(lista(ec.property("selecionadas"))), 3)
+        extra = self.j.receitas.categorias.criar("drink", "Festa")
+        QMetaObject.invokeMethod(ec, "alternar", Q_ARG("QVariant", extra))  # a quarta não entra
+        self.assertEqual(len(lista(ec.property("selecionadas"))), 3)
+        editor = [o for o in m.findChildren(QObject) if o.metaObject().className().startswith("EditorReceita")][0]
+        QMetaObject.invokeMethod(editor, "salvar")
+        self.j.processar()
+        self.assertEqual(self.j.receitas.obter(3)["categorias"], ["Com álcool", "Tropicais", "Sem álcool"])
+        m.close()
+        # deixa como estava pros outros testes
+        self.j.receitas.salvar(dict(self.j.receitas.obter(3), categorias=[cats["Com álcool"]]))
+        self.j.receitas.categorias.apagar(cats["Tropicais"])
+        self.j.receitas.categorias.apagar(extra)
+        self.j.processar()
+        self.assertEqual(self.j.avisos_qml, [])
+
+    def test_ingredientes_em_blocos_e_em_lista(self):
+        """Editor de receita: ingredientes em blocos (padrão) ou em lista, sem perder o que foi digitado."""
+        from PySide6.QtCore import QMetaObject, QObject, Q_ARG
+
+        def classes(m, nome):
+            return [o for o in self.j.todos_itens() if o.metaObject().className().startswith(nome)]
+
+        m = self.j.abrir_receitas("drink", "editor", 1)  # Caipirinha: 4 ingredientes
+        ie = self.j.por_nome("ingredientesEditor")
+        ie.setProperty("visao", "blocos")  # padrão do app
+        self.j.processar()
+        n = len(self.j.receitas.obter(1)["ingredientes"])
+        self.assertEqual(len(classes(m, "BlocoEditarIngrediente")), n)
+        self.assertFalse(classes(m, "LinhaIngrediente"))
+        # adicionar pelo bloco "+ Ingrediente" e digitar
+        QMetaObject.invokeMethod(ie, "novo")
+        self.j.processar()
+        blocos = classes(m, "BlocoEditarIngrediente")
+        self.assertEqual(len(blocos), n + 1)
+        blocos[-1].setProperty("nome", "Hortelã")
+        blocos[-1].setProperty("quantidade", "5")
+        blocos[-1].setProperty("unidade", "folhas")
+        # troca pra lista: o que foi digitado continua lá
+        QMetaObject.invokeMethod(ie, "mudarVisao", Q_ARG("QVariant", "lista"))
+        self.j.processar()
+        self.assertFalse(classes(m, "BlocoEditarIngrediente"))
+        linhas = classes(m, "LinhaIngrediente")
+        self.assertEqual(len(linhas), n + 1)
+        self.assertEqual(linhas[-1].property("nome"), "Hortelã")
+        editor = [o for o in m.findChildren(QObject) if o.metaObject().className().startswith("EditorReceita")][0]
+        QMetaObject.invokeMethod(editor, "salvar")
+        self.j.processar()
+        ings = self.j.receitas.obter(1)["ingredientes"]
+        self.assertEqual(ings[-1]["nome"], "Hortelã")
+        m.close()
+        # volta como estava
+        dados = self.j.receitas.obter(1)
+        dados["ingredientes"] = [dict(nome=i["nome"], quantidade=i["qtdEditavel"], unidade=i["unidade"]) for i in ings[:-1]]
+        dados["foto"] = self.j.pontes[2].nomeFoto(1)
+        self.j.receitas.salvar(dados)
+        ie.setProperty("visao", "blocos")
+        self.j.processar()
+        self.assertEqual(self.j.avisos_qml, [])
 
     def test_livro_abre_sem_avisos(self):
         from PySide6.QtCore import QMetaObject, Q_ARG

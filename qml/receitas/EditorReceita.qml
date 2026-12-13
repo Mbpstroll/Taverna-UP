@@ -14,7 +14,6 @@ ColumnLayout {
     property string fotoOriginal: ""    // a que estava salva antes de editar
     property string fonteNome: ""
     property string mensagem: ""
-    readonly property var categorias: receitas.categorias(tipo)
 
     signal salvo(int receitaId)
     signal cancelado(int receitaId)
@@ -30,7 +29,7 @@ ColumnLayout {
         if (id) {
             const r = receitas.obter(id)
             campoNome.text = r.nome
-            seletorCategoria.currentIndex = Math.max(0, categorias.indexOf(r.categoria))
+            escolherCategorias.definir(r.categoriaIds)
             campoPreparo.text = r.preparo
             foto = receitas.nomeFoto(id)
             fonteNome = r.fonteNome
@@ -38,7 +37,7 @@ ColumnLayout {
                 modeloIng.append({ quantidade: i.qtdEditavel, unidade: i.unidade, nome: i.nome })
         } else {
             campoNome.text = ""
-            seletorCategoria.currentIndex = 0
+            escolherCategorias.padrao()
             campoPreparo.text = ""
             foto = ""
             fonteNome = ""
@@ -56,7 +55,7 @@ ColumnLayout {
         }
         const id = receitas.salvar({
             id: receitaId, tipo: tipo, nome: campoNome.text,
-            categoria: seletorCategoria.currentText, preparo: campoPreparo.text,
+            categorias: escolherCategorias.selecionadas, preparo: campoPreparo.text,
             foto: foto, ingredientes: ingredientes
         })
         if (id) {
@@ -141,8 +140,8 @@ ColumnLayout {
                     spacing: 10
                     Rotulo { texto: "Nome" }
                     Campo { id: campoNome; Layout.fillWidth: true; placeholderText: "Ex: Caipirinha" }
-                    Rotulo { texto: "Categoria" }
-                    Seletor { id: seletorCategoria; Layout.preferredWidth: 220; model: e.categorias }
+                    Rotulo { texto: "Categorias" }
+                    EscolherCategorias { id: escolherCategorias; Layout.fillWidth: true; tipo: e.tipo }
                     Text {
                         visible: e.fonteNome !== ""
                         text: "receita: " + e.fonteNome
@@ -152,32 +151,10 @@ ColumnLayout {
                 }
             }
 
-            RowLayout {
+            IngredientesEditor {
+                id: ingredientes
                 Layout.fillWidth: true
-                Text { text: "Ingredientes"; color: Tema.texto; font.pixelSize: Tema.fonte + 2; font.bold: true }
-                Item { Layout.fillWidth: true }
-                Text { text: "qtd aceita 2, 0,5 ou 1/2"; color: Tema.textoFraco; font.pixelSize: Tema.fontePequena }
-            }
-            Repeater {
-                model: modeloIng
-                delegate: LinhaIngrediente {
-                    required property int index
-                    required property var model
-                    Layout.fillWidth: true
-                    quantidade: model.quantidade
-                    unidade: model.unidade
-                    nome: model.nome
-                    onQuantidadeChanged: modeloIng.setProperty(index, "quantidade", quantidade)
-                    onUnidadeChanged: modeloIng.setProperty(index, "unidade", unidade)
-                    onNomeChanged: modeloIng.setProperty(index, "nome", nome)
-                    onRemover: modeloIng.remove(index)
-                }
-            }
-            Botao {
-                texto: "+ Ingrediente"
-                tipo: "suave"
-                compacto: true
-                onClicked: modeloIng.append({ quantidade: "", unidade: "", nome: "" })
+                modelo: modeloIng
             }
 
             Text { text: "Modo de preparo"; color: Tema.texto; font.pixelSize: Tema.fonte + 2; font.bold: true; Layout.topMargin: 6 }
