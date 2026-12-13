@@ -102,6 +102,19 @@ class TestInterface(unittest.TestCase):
         self.assertTrue(all(n.width() >= n.implicitWidth() for n in nomes), "nome cortado")
         self.j.objeto("ModalEstoque").close()
 
+    def test_visao_comeca_em_blocos_e_e_separada_por_local(self):
+        m = self.j.objeto("ModalEstoque")
+        m.setProperty("visoes", {"geladeira": "blocos", "despensa": "blocos", "botica": "blocos"})  # padrão do app
+        self.j.abrir_estoque("geladeira")
+        self.assertEqual(m.property("visao"), "blocos")
+        self.j.visao("lista")
+        self.j.abrir_estoque("despensa")
+        self.assertEqual(m.property("visao"), "blocos")  # mudar a geladeira não muda a despensa
+        self.j.abrir_estoque("geladeira")
+        self.assertEqual(m.property("visao"), "lista")
+        self.j.visao("blocos")
+        m.close()
+
     def test_visao_em_blocos(self):
         self.j.abrir_estoque("botica")
         self.j.visao("blocos")

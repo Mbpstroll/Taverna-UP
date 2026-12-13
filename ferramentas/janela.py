@@ -84,7 +84,8 @@ class Janela:
         ctx.setContextProperty("pastaCenario", QUrl.fromLocalFile(cena + "/"))
         self.engine.load(QUrl.fromLocalFile(os.path.join(RAIZ, "qml", "Main.qml")))
         self.raiz = self.engine.rootObjects()[0]
-        self.objeto("ModalEstoque").setProperty("visao", "lista")  # começa sempre igual, não importa o que ficou guardado
+        # começa sempre no padrão do app (blocos em todos os locais), não importa o que ficou guardado
+        self.objeto("ModalEstoque").setProperty("visoes", {"geladeira": "blocos", "despensa": "blocos", "botica": "blocos"})
         self.raiz.setWidth(largura)
         self.raiz.setHeight(altura)
         self.processar()
@@ -153,8 +154,8 @@ class Janela:
             yield from self.todos_itens(filho)
 
     def visao(self, nome):
-        """'lista' ou 'blocos'"""
-        self.objeto("ModalEstoque").setProperty("visao", nome)
+        """'lista' ou 'blocos' no local aberto agora"""
+        QMetaObject.invokeMethod(self.objeto("ModalEstoque"), "mudarVisao", Q_ARG("QVariant", nome))
         self.esperar(0.3)  # a grade cria os cartões depois de ganhar tamanho
 
     def abrir_formulario(self):

@@ -20,11 +20,23 @@ Modal {
     property bool formAberto: false   // "Guardar item novo" começa recolhido: o foco é a lista
     property string aviso: ""
     property string aba: "armario"
-    property string visao: "lista"   // lista | blocos (fica guardada entre as aberturas do app)
+    // lista | blocos, uma pra cada local (geladeira, despensa e botica); começa em blocos e fica guardada
+    property var visoes: ({ geladeira: "blocos", despensa: "blocos", botica: "blocos" })
+    readonly property string visao: visoes[local] || "blocos"
+    function mudarVisao(nova) {
+        const v = Object.assign({}, visoes)
+        v[local] = nova
+        visoes = v
+        ajustes.visoesTexto = JSON.stringify(v)
+    }
 
     Settings {
+        id: ajustes
         category: "estoque"
-        property alias visao: m.visao
+        property string visoesTexto: ""
+    }
+    Component.onCompleted: {
+        try { if (ajustes.visoesTexto) visoes = Object.assign({}, visoes, JSON.parse(ajustes.visoesTexto)) } catch (e) {}
     }   // botica: armario | alforjes (B-21)
     // vem pronto do Python: { itens: [...filtrados], contagem: {total, vencido, vencendo, ok} }
     property var dados: ({ itens: [], contagem: { total: 0, vencido: 0, vencendo: 0, ok: 0 } })
@@ -162,11 +174,11 @@ Modal {
                 onBuscaChanged: if (m.visible) m.recarregar()
             }
             Chip {
-                objectName: "visaoLista"; texto: "☰"; ativo: m.visao === "lista"; onClicked: m.visao = "lista"
+                objectName: "visaoLista"; texto: "☰"; ativo: m.visao === "lista"; onClicked: m.mudarVisao("lista")
                 ToolTip.visible: hovered; ToolTip.text: "Ver em lista"; ToolTip.delay: 400
             }
             Chip {
-                objectName: "visaoBlocos"; texto: "▦"; ativo: m.visao === "blocos"; onClicked: m.visao = "blocos"
+                objectName: "visaoBlocos"; texto: "▦"; ativo: m.visao === "blocos"; onClicked: m.mudarVisao("blocos")
                 ToolTip.visible: hovered; ToolTip.text: "Ver em blocos"; ToolTip.delay: 400
             }
             Text {

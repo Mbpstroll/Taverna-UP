@@ -1,5 +1,9 @@
 # Changelog
 
+## v0.2.16 (2026-12-12): lista ou blocos por local
+- A escolha entre lista e blocos agora é de cada local: mudar a geladeira não muda a despensa nem a botica. Cada uma fica guardada
+- O padrão passou a ser blocos nos três (inclusive pra quem já tinha escolhido na v0.2.15, porque a preferência antiga valia pra tudo)
+
 ## v0.2.15 (2026-12-12): estoque em lista ou em blocos
 - Geladeira, despensa e botica ganharam duas formas de ver os itens: ☰ lista (como antes) e ▦ blocos, no estilo dos cartões de drinks e comidas. Os botões ficam na linha dos filtros, e o nome aparece ao passar o mouse
 - Cada bloco mostra a foto do item (ou a inicial), o nome, a categoria (ou o princípio ativo), o prazo, a faixa de cor da validade e a quantidade em destaque com − e +. Na botica tem também o "Abri". Clicar no bloco abre a edição, e clicar na foto amplia
