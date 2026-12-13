@@ -10,6 +10,7 @@ Modal {
     property var vencidos: []
     property var vencendo: []
     property var conferir: []
+    property var alforje: []
     signal abrirLocal(string local, int itemId)
 
     titulo: "Quadro de avisos"
@@ -25,11 +26,16 @@ Modal {
         vencidos = a.vencidos
         vencendo = a.vencendo
         conferir = a.conferir || []
+        alforje = alforjes.pendencias()
     }
     onAboutToShow: recarregar()
 
     Connections {
         target: estoque
+        function onDadosMudaram() { if (q.visible) q.recarregar() }
+    }
+    Connections {
+        target: alforjes
         function onDadosMudaram() { if (q.visible) q.recarregar() }
     }
 
@@ -58,6 +64,16 @@ Modal {
                 itens: q.vencendo
                 vazio: "Nada vencendo nos próximos dias."
                 onAbrir: (local, itemId) => q.abrirLocal(local, itemId)
+            }
+            // B-21: remédio num alforje que vence antes da volta
+            SecaoAviso {
+                Layout.fillWidth: true
+                visible: q.alforje.length > 0
+                titulo: "Alforjes: vencem antes da volta"
+                status: "vencendo"
+                itens: q.alforje
+                vazio: ""
+                onAbrir: (local, itemId) => q.abrirLocal("alforje", itemId)
             }
             // B-20: remédios sem data, sem cor de alerta
             SecaoAviso {

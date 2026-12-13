@@ -19,7 +19,8 @@ from PySide6.QtQuickControls2 import QQuickStyle  # noqa: E402
 from taverna.banco import Banco  # noqa: E402
 from taverna.estoque import Estoque  # noqa: E402
 from taverna.itens import Catalogo  # noqa: E402
-from taverna.ponte import PonteEstoque, PonteFormato, PonteItens, PonteReceitas  # noqa: E402
+from taverna.alforjes import Alforjes  # noqa: E402
+from taverna.ponte import PonteAlforjes, PonteEstoque, PonteFormato, PonteItens, PonteReceitas  # noqa: E402
 from taverna.receitas import Receitas  # noqa: E402
 from taverna.receitas.importar import Importador  # noqa: E402
 from taverna.remedios.consulta import Remedios  # noqa: E402
@@ -57,9 +58,10 @@ class Janela:
         if exemplos:
             self._receitas_exemplo()
         self.pontes = (PonteEstoque(self.estoque), PonteFormato(), PonteReceitas(self.receitas, self.importador),
-                       PonteItens(self.catalogo, self.remedios))
+                       PonteItens(self.catalogo, self.remedios), PonteAlforjes(Alforjes(self.banco)))
         self.pontes[3].dadosMudaram.connect(self.pontes[0].dadosMudaram)
         self.pontes[3].dadosMudaram.connect(self.pontes[2].dadosMudaram)
+        self.pontes[4].dadosMudaram.connect(self.pontes[0].dadosMudaram)
         self.avisos_qml = []
         self.engine = QQmlApplicationEngine()
         self.engine.warnings.connect(lambda ws: self.avisos_qml.extend(w.toString() for w in ws))
@@ -68,6 +70,7 @@ class Janela:
         ctx.setContextProperty("formato", self.pontes[1])
         ctx.setContextProperty("receitas", self.pontes[2])
         ctx.setContextProperty("itens", self.pontes[3])
+        ctx.setContextProperty("alforjes", self.pontes[4])
         with open(os.path.join(RAIZ, "VERSION"), encoding="utf-8") as f:
             ctx.setContextProperty("versaoApp", f.read().strip())
         cena = os.path.join(RAIZ, "assets", "scene")
@@ -94,6 +97,12 @@ class Janela:
         colirio = self.estoque.adicionar("Colírio Lacrifilm", "Remédios", 1, "frasco", "botica",
                                          (date.today() + timedelta(days=300)).isoformat(), "5 MG/ML SOL OFT CT FR GOT X 15 ML")
         self.estoque.abrir(colirio, 28, (date.today() - timedelta(days=20)).isoformat())
+        # um alforje de viagem com o colírio, que vence antes da volta (B-21)
+        alforjes = Alforjes(self.banco)
+        kit = alforjes.criar("Viagem pra SC", (date.today() + timedelta(days=3)).isoformat(),
+                             (date.today() + timedelta(days=12)).isoformat())
+        alforjes.colocar(kit, colirio)
+        alforjes.criar("Mochila")
         with open(os.path.join(dados, "ingrediente.png"), "rb") as f:
             self.catalogo.foto_da_api(self.catalogo.resolver("Limão", "Lime"), f.read())
         f1 = fotos.guardar_arquivo(os.path.join(dados, "foto.jpg"))

@@ -157,6 +157,11 @@ class Catalogo(Edicao, Etiquetas):
         estoque = [{"id": e["id"], "local": e["local"], "localNome": LOCAIS.get(e["local"], e["local"]),
                     "quantidade": texto_quantidade(e["quantidade"], e["unidade"]), "validade": e["validade"] or ""}
                    for e in self.con.execute("SELECT * FROM itens WHERE item_id=? ORDER BY local, validade", (item_id,))]
+        estoque += [{"id": 0, "local": "alforje", "localNome": "Alforje: " + k["nome"],
+                     "quantidade": texto_quantidade(k["quantidade"], k["unidade"] or "un"), "validade": k["validade"] or ""}
+                    for k in self.con.execute(
+                        """SELECT ki.*, kt.nome AS nome FROM kit_itens ki JOIN kits kt ON kt.id = ki.kit_id
+                           WHERE ki.item_id=? ORDER BY kt.nome""", (item_id,))]
         receitas = [{"id": x["id"], "nome": x["nome"], "tipo": x["tipo"]} for x in self.con.execute(
             """SELECT DISTINCT r.id, r.nome, r.tipo FROM receitas r JOIN receita_ingredientes ri ON ri.receita_id=r.id
                WHERE ri.item_id=? ORDER BY r.nome COLLATE NOCASE""", (item_id,))]

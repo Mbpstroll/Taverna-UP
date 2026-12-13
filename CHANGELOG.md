@@ -1,5 +1,12 @@
 # Changelog
 
+## v0.2.10 (2026-12-12): alforjes na botica
+- Alforjes (B-21): aba nova dentro da botica pra montar kits de viagem, mochila ou carro, com nome e datas de ida e volta (opcionais)
+- Pegar um remédio da botica tira a quantidade de lá ("+1" ou "Pegar tudo"), porque ele foi pra mala. "Devolver" põe de volta na mesma caixa, do jeito que saiu (inclusive aberto)
+- "Usei 1" tira do alforje sem voltar pra botica; "Desmontar" devolve tudo e apaga o alforje
+- Aviso quando um remédio vence antes da volta: no próprio alforje, na lista de alforjes e no quadro de avisos (seção "Alforjes: vencem antes da volta", só enquanto a viagem não acabou). O "Abrir" do quadro vai direto pro alforje
+- Remédio que está num alforje aparece no "onde é usado" do livro de registros e não pode ser apagado
+
 ## v0.2.9 (2026-12-12): busca por sintoma na botica
 - "Pra que serve" em cada remédio (B-18): etiquetas que você escreve (dor de cabeça, febre, enjoo...), no cadastro da botica e no item aberto do livro de registros. Ficam no remédio da lista central, então valem pra todas as caixas dele
 - O cadastro sugere as etiquetas que você já usou e preenche sozinho quando o remédio já tem etiquetas

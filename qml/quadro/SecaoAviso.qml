@@ -32,7 +32,7 @@ ColumnLayout {
             Layout.fillWidth: true
             item: modelData
             status: secao.status
-            onAbrir: secao.abrir(modelData.local, modelData.id)
+            onAbrir: secao.abrir(modelData.local, modelData.kitId || modelData.id)
         }
     }
 }

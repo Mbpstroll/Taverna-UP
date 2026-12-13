@@ -4,12 +4,14 @@ import QtQuick.Controls
 import QtQuick.Layouts
 import ".."
 import "../ui"
+import "../alforjes"
 
 Modal {
     id: m
 
     property string local: "geladeira"
     property int destacarId: 0
+    property string aba: "armario"   // botica: armario | alforjes (B-21)
     // vem pronto do Python: { itens: [...filtrados], contagem: {total, vencido, vencendo, ok} }
     property var dados: ({ itens: [], contagem: { total: 0, vencido: 0, vencendo: 0, ok: 0 } })
     readonly property var contagem: dados.contagem
@@ -28,9 +30,18 @@ Modal {
     width: Math.min(900, parent ? parent.width * 0.92 : 900)
     height: Math.min(760, parent ? parent.height * 0.9 : 760)
 
+    // "alforje" vem do quadro de avisos: abre a botica direto no alforje (idDestaque = id do alforje)
     function abrirEm(novoLocal, idDestaque) {
+        if (novoLocal === "alforje") {
+            abrirEm("botica", 0)
+            aba = "alforjes"
+            painelAlforjes.abrirKit(idDestaque)
+            return
+        }
         local = novoLocal
         destacarId = idDestaque || 0
+        aba = "armario"
+        painelAlforjes.kitAberto = 0
         painelAbrir.visible = false
         ampliar.visible = false
         filtros.limpar()
@@ -59,14 +70,34 @@ Modal {
         anchors.margins: 18
         spacing: 14
 
+        RowLayout {
+            visible: m.local === "botica"
+            spacing: 6
+            Chip { texto: "Armário"; ativo: m.aba === "armario"; onClicked: m.aba = "armario" }
+            Chip {
+                texto: "Alforjes"
+                ativo: m.aba === "alforjes"
+                onClicked: { m.aba = "alforjes"; painelAlforjes.kitAberto = 0; painelAlforjes.recarregar() }
+            }
+        }
+
+        PainelAlforjes {
+            id: painelAlforjes
+            Layout.fillWidth: true
+            Layout.fillHeight: true
+            visible: m.aba === "alforjes"
+        }
+
         FormularioItem {
             id: formulario
+            visible: m.aba === "armario"
             Layout.fillWidth: true
             local: m.local
         }
 
         BarraFiltros {
             id: filtros
+            visible: m.aba === "armario"
             Layout.fillWidth: true
             contagem: m.contagem
             mostrarConferir: m.local === "botica"
@@ -77,7 +108,7 @@ Modal {
         // botica: busca por sintoma pelas etiquetas "pra que serve" (B-18)
         RowLayout {
             Layout.fillWidth: true
-            visible: m.local === "botica"
+            visible: m.local === "botica" && m.aba === "armario"
             spacing: 10
             Campo {
                 id: campoSintoma
@@ -99,6 +130,7 @@ Modal {
 
         ListView {
             id: lista
+            visible: m.aba === "armario"
             Layout.fillWidth: true
             Layout.fillHeight: true
             clip: true

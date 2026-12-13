@@ -41,6 +41,8 @@ Leia isto antes de mexer no código. Serve pra achar o arquivo certo sem abrir o
 | `remedios/cmed.py` | Lê a planilha da CMED (.xlsx ou .csv), acha o cabeçalho e filtra: sem uso hospitalar, sem o que não foi comercializado, sem repetir; guarda nome, princípio ativo, apresentação e tipo |
 | `remedios/consulta.py` | Classe `Remedios`: busca no catálogo (um nome por remédio; nome > palavra > princípio ativo > contém), princípio ativo pelo nome, apresentações; `juntar_sugestoes` (suas primeiro, depois o catálogo) e `preencher_principios` (itens antigos da botica, roda ao abrir o app). Sem o arquivo, tudo volta vazio |
 | `remedios/arquivo.py` | Grava e lê `assets/remedios/catalogo.db` (catálogo só de leitura, separado do banco do Miguel; troca inteiro ao atualizar) |
+| `alforjes/repositorio.py` | Classe `Alforjes` (B-21): kits de viagem; colocar tira da botica, devolver/desmontar põe de volta do jeito que saiu; aviso de "vence antes da volta" e pendências pro quadro |
+| `ponte/alforjes.py` | Exposto pro QML como `alforjes`. Quando muda, avisa o estoque (a botica mudou) |
 | `avisos.py` | Notificação ao ligar o PC (`main.py --avisar`) |
 | `util/texto.py` | `sem_acento` |
 
@@ -62,8 +64,9 @@ Leia isto antes de mexer no código. Serve pra achar o arquivo certo sem abrir o
 | `ui/CampoItem.qml` | Nome de item com autocompletar da lista central (estoque e receitas usam o mesmo); mostra o princípio ativo e a etiqueta "catálogo" nos remédios |
 | `ui/MarcaItem.qml`, `ui/EtiquetaNovo.qml` | Foto do item ou inicial; etiqueta "item novo" |
 | `cenario/` | Imagem + contornos clicáveis (lê `assets/scene/hotspots.json`) |
-| `estoque/` | ModalEstoque, FormularioItem (na botica: apresentação opcional), CampoValidade, AtalhosValidade, BarraFiltros, LinhaItem (remédio: princípio ativo, apresentação, fotos, "abri"), PainelAbrir |
-| `quadro/` | Quadro de avisos (ModalQuadro, SecaoAviso, LinhaAviso) |
+| `estoque/` | ModalEstoque (na botica: abas Armário e Alforjes, busca por sintoma), FormularioItem (na botica: apresentação opcional), CampoValidade, AtalhosValidade, BarraFiltros, LinhaItem (remédio: princípio ativo, apresentação, fotos, "abri"), PainelAbrir |
+| `quadro/` | Quadro de avisos (ModalQuadro, SecaoAviso, LinhaAviso): vencidos, vencendo, alforjes, remédios pra conferir |
+| `alforjes/` | Aba "Alforjes" da botica: PainelAlforjes (lista e montar novo) e DetalheKit (o que está dentro e pegar da botica) |
 | `receitas/ModalReceitas.qml` | Livro do barman/cozinheiro; troca entre as 4 telas abaixo |
 | `receitas/PainelLista.qml` + `CartaoReceita.qml` | Busca, categorias, favoritas e os cartões |
 | `receitas/DetalheReceita.qml` + `BlocoIngrediente.qml` | Receita aberta: nome e foto à esquerda, ingredientes em grade à direita (foto ou inicial), preparo embaixo |
