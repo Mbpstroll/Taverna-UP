@@ -59,6 +59,46 @@ class TestInterface(unittest.TestCase):
         self.assertFalse(m.property("formAberto"))
         m.close()
 
+    def test_mais_menos_durante_edicao_atualiza_o_formulario(self):
+        from PySide6.QtCore import QMetaObject, Q_ARG
+        self.j.abrir_estoque("despensa")
+        m = self.j.objeto("ModalEstoque")
+        item = [i for i in self.j.estoque.itens("despensa") if i["nome"] == "Arroz"][0]
+        form = self.j.objeto("FormularioItem")
+        m.setProperty("formAberto", True)
+        QMetaObject.invokeMethod(form, "editar", Q_ARG("QVariant", item))
+        self.j.processar()
+        self.j.pontes[0].mudarQuantidade(item["id"], 2)
+        self.j.processar()
+        self.assertEqual(self.j.por_nome("campoQtd").property("text"), "7")  # 5 + 2
+        m.close()
+
+    def test_busca_e_nomes_continuam_depois_de_filtros_e_quantidade(self):
+        """Pedido do Miguel (v0.2.12): o campo Buscar e os nomes não podem sumir."""
+        self.j.abrir_estoque("geladeira")
+        m = self.j.objeto("ModalEstoque")
+        filtros = self.j.objeto("BarraFiltros")
+        for filtro in ("vencido", "vencendo", "ok", "todos"):
+            filtros.setProperty("filtro", filtro)
+            self.j.processar()
+        for item in self.j.estoque.itens("geladeira"):
+            self.j.pontes[0].mudarQuantidade(item["id"], 1)
+            self.j.pontes[0].mudarQuantidade(item["id"], -1)
+        self.j.processar()
+        visiveis = [o for o in self.j.todos_itens() if o.isVisible()]
+        busca = [o for o in visiveis if o.property("placeholderText") == "Buscar…"]
+        self.assertTrue(busca and busca[0].width() > 100)
+        nomes = [o for o in visiveis if o.objectName() == "nomeItem"]
+        self.assertEqual(len(nomes), 5)
+        self.assertTrue(all(n.width() > 20 for n in nomes))
+        m.close()
+
+    def test_quantidade_em_destaque(self):
+        self.j.abrir_estoque("despensa")
+        caixas = [o for o in self.j.todos_itens() if o.objectName() == "caixaQuantidade" and o.isVisible()]
+        self.assertEqual(len(caixas), len(self.j.estoque.itens("despensa")))
+        self.j.objeto("ModalEstoque").close()
+
     def test_cadastro_com_sugestao(self):
         self.j.abrir_estoque("geladeira")
         self.j.abrir_formulario()

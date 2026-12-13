@@ -30,5 +30,9 @@ class PonteFormato(QObject):
         return formatar.numero(valor)
 
     @Slot(float, str, result=str)
+    def unidade(self, valor, unidade):
+        return formatar.unidade(valor, unidade)
+
+    @Slot(float, str, result=str)
     def quantidade(self, valor, unidade):
         return formatar.quantidade(valor, unidade)

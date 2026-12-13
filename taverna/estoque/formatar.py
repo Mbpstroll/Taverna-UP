@@ -9,10 +9,14 @@ def numero(valor):
     return f"{valor:.2f}".rstrip("0").rstrip(".").replace(".", ",")
 
 
-def quantidade(valor, unidade):
+def unidade(valor, unidade):
+    """(6, 'lata') -> 'latas'; (1, 'lata') -> 'lata'"""
+    return PLURAIS.get(unidade, unidade) if abs(valor - 1) > 1e-9 else unidade
+
+
+def quantidade(valor, un):
     """(6, 'lata') -> '6 latas'"""
-    un = PLURAIS.get(unidade, unidade) if abs(valor - 1) > 1e-9 else unidade
-    return f"{numero(valor)} {un}"
+    return f"{numero(valor)} {unidade(valor, un)}"
 
 
 def ler_numero(valor):

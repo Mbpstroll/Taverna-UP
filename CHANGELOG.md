@@ -1,5 +1,11 @@
 # Changelog
 
+## v0.2.12 (2026-12-12): quantidade em destaque
+- A quantidade de cada item fica num quadrado branco entre o "−" e o "+", com o número grande e a unidade embaixo (2 / cartelas). Ela saiu da linha de baixo, que ficou só com a categoria ou o princípio ativo
+- Correção: com um item aberto pra editar, usar o "−"/"+" da linha não atualizava a quantidade do formulário, e salvar voltava ao número antigo. Agora o formulário acompanha
+- O nome do item passou a usar um layout que não depende da largura do pai, pra não sumir quando a lista é redesenhada depois de filtros ou de mudar quantidades
+- Teste novo: filtros e +/− em todos os itens, conferindo que o campo Buscar e os nomes continuam na tela
+
 ## v0.2.11 (2026-12-12): lista em primeiro lugar
 - O "Guardar item novo" começa recolhido na geladeira, na despensa e na botica: o foco é a lista. O botão "+ Guardar item novo" abre o formulário, e "Recolher" fecha
 - Clicar num item pra editar abre o formulário sozinho; salvar ou cancelar a edição recolhe de novo e mostra o aviso ("Dipirona atualizado.") em cima da lista

@@ -85,34 +85,38 @@ Rectangle {
         ColumnLayout {
             Layout.fillWidth: true
             spacing: 2
-            Row {
+            // RowLayout (e não Row): a largura do nome não depende da largura do pai, então não some ao relayout
+            RowLayout {
                 spacing: 8
                 Layout.fillWidth: true
                 Text {
                     id: nomeItem
+                    objectName: "nomeItem"
                     text: linha.item.nome
+                    textFormat: Text.PlainText
                     color: Tema.texto
                     font.pixelSize: Tema.fonte + 1
                     font.bold: true
                     elide: Text.ElideRight
-                    width: Math.min(implicitWidth, parent.width - (linha.acabou ? 70 : 0))
+                    Layout.fillWidth: true
+                    Layout.maximumWidth: implicitWidth
+                    Layout.minimumWidth: Math.min(implicitWidth, 60)
                 }
                 Rectangle {
-                    anchors.verticalCenter: nomeItem.verticalCenter
                     visible: linha.acabou
                     radius: 9
                     color: Tema.semFundo
-                    width: tagAcabou.implicitWidth + 14
-                    height: 18
+                    Layout.preferredWidth: tagAcabou.implicitWidth + 14
+                    Layout.preferredHeight: 18
                     Text { id: tagAcabou; anchors.centerIn: parent; text: "acabou"; color: Tema.semTexto; font.pixelSize: 11; font.bold: true }
                 }
+                Item { Layout.fillWidth: true }
             }
             // remédio: princípio ativo no lugar da categoria e a apresentação no fim
             Text {
                 Layout.fillWidth: true
                 elide: Text.ElideRight
-                text: (linha.item.principio || linha.item.categoria) + "  ·  "
-                      + formato.quantidade(linha.item.quantidade, linha.item.unidade)
+                text: (linha.item.principio || linha.item.categoria)
                       + (linha.mostrarEtiquetas && linha.item.etiquetas.length ? "  ·  pra " + linha.item.etiquetas.join(", ") : "")
                       + (linha.item.apresentacao ? "  ·  " + linha.item.apresentacao : "")
                 color: Tema.textoSuave
@@ -150,7 +154,7 @@ Rectangle {
         }
 
         Item {
-          Layout.preferredWidth: linha.podeAbrir ? 216 : 150
+          Layout.preferredWidth: linha.podeAbrir ? 252 : 186
           Layout.fillHeight: true
           Row {
             spacing: 4
@@ -158,6 +162,7 @@ Rectangle {
             anchors.verticalCenter: parent.verticalCenter
             Botao {
                 visible: linha.podeAbrir
+                anchors.verticalCenter: parent.verticalCenter
                 texto: linha.item.abertoEm ? "Aberto" : "Abri"
                 tipo: linha.item.abertoEm ? "fantasma" : "suave"
                 compacto: true
@@ -168,16 +173,48 @@ Rectangle {
             }
             Botao {
                 texto: "−"; tipo: "suave"; compacto: true; width: 30
+                anchors.verticalCenter: parent.verticalCenter
                 enabled: linha.item.quantidade > 0
                 onClicked: estoque.mudarQuantidade(linha.item.id, -1)
                 ToolTip.visible: hovered; ToolTip.text: "Usei 1"; ToolTip.delay: 500
             }
+            // quantidade em destaque entre o − e o +
+            Rectangle {
+                objectName: "caixaQuantidade"
+                anchors.verticalCenter: parent.verticalCenter
+                width: Math.max(56, numeroQtd.implicitWidth + 16)
+                height: 44
+                radius: 8
+                color: "#FFFFFF"
+                border.color: linha.acabou ? Tema.papelLinha : Tema.madeiraClara
+                border.width: 1
+                Column {
+                    anchors.centerIn: parent
+                    spacing: -2
+                    Text {
+                        id: numeroQtd
+                        anchors.horizontalCenter: parent.horizontalCenter
+                        text: formato.numero(linha.item.quantidade)
+                        color: linha.acabou ? Tema.textoFraco : Tema.texto
+                        font.pixelSize: Tema.fonte + 6
+                        font.bold: true
+                    }
+                    Text {
+                        anchors.horizontalCenter: parent.horizontalCenter
+                        text: formato.unidade(linha.item.quantidade, linha.item.unidade)
+                        color: Tema.textoSuave
+                        font.pixelSize: Tema.fontePequena - 1
+                    }
+                }
+            }
             Botao {
                 texto: "+"; tipo: "suave"; compacto: true; width: 30
+                anchors.verticalCenter: parent.verticalCenter
                 onClicked: estoque.mudarQuantidade(linha.item.id, 1)
                 ToolTip.visible: hovered; ToolTip.text: "Mais 1"; ToolTip.delay: 500
             }
             Botao {
+                anchors.verticalCenter: parent.verticalCenter
                 texto: linha.confirmandoExclusao ? "Jogar fora?" : "✕"
                 tipo: linha.confirmandoExclusao ? "perigo" : "fantasma"
                 compacto: true

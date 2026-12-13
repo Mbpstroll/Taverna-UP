@@ -139,6 +139,13 @@ class Janela:
         QMetaObject.invokeMethod(self.objeto("ModalEstoque"), "abrirEm", Q_ARG("QVariant", local), Q_ARG("QVariant", 0))
         self.processar()
 
+    def todos_itens(self, item=None):
+        """Todos os itens visuais (inclusive os criados por ListView, que não aparecem em findChildren)."""
+        item = item or self.raiz.contentItem()
+        for filho in item.childItems():
+            yield filho
+            yield from self.todos_itens(filho)
+
     def abrir_formulario(self):
         """Clica em "+ Guardar item novo" (o formulário começa recolhido) e espera o foco ir pro Nome."""
         QMetaObject.invokeMethod(self.objeto("ModalEstoque"), "abrirFormulario")

@@ -70,7 +70,12 @@ Modal {
 
     Connections {
         target: estoque
-        function onDadosMudaram() { if (m.visible) m.recarregar() }
+        function onDadosMudaram() {
+            if (!m.visible) return
+            m.recarregar()
+            if (formulario.editandoId)
+                for (const i of m.dados.itens) formulario.quantidadeMudou(i)
+        }
     }
 
     FotoAmpliada { id: ampliar; anchors.fill: parent; z: 50 }

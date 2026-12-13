@@ -64,6 +64,11 @@ Rectangle {
         focar()
     }
 
+    // o +/− da linha mudou a quantidade do item que está sendo editado: o formulário acompanha
+    function quantidadeMudou(item) {
+        if (item.id === editandoId) campoQtd.text = formato.numero(item.quantidade)
+    }
+
     function escolherCategoria(cat) {
         let i = categoriasLocal.indexOf(cat)
         if (i < 0) i = categoriasLocal.indexOf("Outros")
@@ -188,6 +193,7 @@ Rectangle {
                 Rotulo { texto: "Qtd." }
                 Campo {
                     id: campoQtd
+                    objectName: "campoQtd"
                     Layout.preferredWidth: 72
                     text: "1"
                     horizontalAlignment: Text.AlignHCenter
