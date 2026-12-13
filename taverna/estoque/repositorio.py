@@ -3,6 +3,7 @@ from datetime import datetime
 
 from .. import fotos
 from ..util.texto import sem_acento
+from .abertura import sugerir_prazo, validade_efetiva, validar_prazo
 from .constantes import LOCAIS, LOCAIS_CONFERIR
 from .validade import status_validade, texto_prazo
 
@@ -25,7 +26,8 @@ class Estoque:
 
     # ---------- leitura ----------
     def _linha(self, r):
-        status, dias = status_validade(r["validade"])
+        validade, motivo = validade_efetiva(r["validade"], r["aberto_em"], r["prazo_aberto"])
+        status, dias = status_validade(validade)
         prazo = texto_prazo(status, dias)
         if status == "sem" and r["local"] in LOCAIS_CONFERIR:
             status, prazo = "conferir", "conferir a data"  # B-20: remédio sem data fica com "?" até olhar a caixa
@@ -40,7 +42,11 @@ class Estoque:
             "unidade": r["unidade"],
             "local": r["local"],
             "localNome": LOCAIS.get(r["local"], r["local"]),
-            "validade": r["validade"] or "",
+            "validade": validade or "",
+            "validadeCaixa": r["validade"] or "",
+            "abertoEm": r["aberto_em"] or "",
+            "prazoAberto": r["prazo_aberto"] or 0,
+            "pelaAbertura": motivo == "abertura",
             "status": status,
             "dias": dias if dias is not None else 0,
             "temValidade": dias is not None,
@@ -57,8 +63,10 @@ class Estoque:
         if local:
             sql += " WHERE i.local = ?"
             args = (local,)
-        sql += " ORDER BY i.validade IS NULL, i.validade, c.nome COLLATE NOCASE"
-        return [self._linha(r) for r in self.con.execute(sql, args)]
+        linhas = [self._linha(r) for r in self.con.execute(sql, args)]
+        # a validade que vale pode vir da abertura, então a ordem é feita aqui
+        linhas.sort(key=lambda i: (not i["validade"], i["validade"], i["nome"].casefold()))
+        return linhas
 
     def listar(self, local, filtro="todos", busca=""):
         """Itens de um local já filtrados + contagem por status (sem filtro)."""
@@ -149,6 +157,35 @@ class Estoque:
             (catalogo_id, categoria or "Outros", float(quantidade), unidade or "un", local, validade or None,
              (apresentacao or "").strip() or None, _agora(), item_id),
         )
+        self.con.commit()
+
+    # ---------- aberto (B-19; pronto pra B-01 em qualquer local) ----------
+    def _entrada(self, item_id):
+        r = self.con.execute(
+            "SELECT i.*, c.nome AS nome, c.prazo_aberto AS prazo_item FROM itens i JOIN catalogo c ON c.id=i.item_id "
+            "WHERE i.id=?", (item_id,)).fetchone()
+        if r is None:
+            raise ValueError("Item não encontrado.")
+        return r
+
+    def sugestao_abertura(self, item_id):
+        r = self._entrada(item_id)
+        return sugerir_prazo(r["apresentacao"], r["nome"], r["prazo_aberto"] or r["prazo_item"])
+
+    def abrir(self, item_id, dias, aberto_em=None):
+        """Marca como aberto hoje (ou na data dada). O prazo fica guardado no item pra próxima vez."""
+        dias = validar_prazo(dias)
+        r = self._entrada(item_id)
+        quando = aberto_em or datetime.now().date().isoformat()
+        self.con.execute("UPDATE itens SET aberto_em=?, prazo_aberto=?, atualizado_em=? WHERE id=?",
+                         (quando, dias, _agora(), item_id))
+        self.con.execute("UPDATE catalogo SET prazo_aberto=? WHERE id=?", (dias, r["item_id"]))
+        self.con.commit()
+
+    def desfazer_abertura(self, item_id):
+        self._entrada(item_id)
+        self.con.execute("UPDATE itens SET aberto_em=NULL, prazo_aberto=NULL, atualizado_em=? WHERE id=?",
+                         (_agora(), item_id))
         self.con.commit()
 
     def mudar_quantidade(self, item_id, delta):

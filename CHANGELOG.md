@@ -1,5 +1,12 @@
 # Changelog
 
+## v0.2.8 (2026-12-12): "abri" na botica
+- Botão "Abri" na linha de cada remédio (B-19): pergunta quantos dias ele dura depois de aberto e já sugere um prazo comum pela apresentação (colírio 28 dias, suspensão oral 7, xarope e gotas 30, pomada ou creme 90), sempre com o aviso pra conferir a bula. Tudo editável
+- A validade que vale passa a ser a que vencer primeiro: a da caixa ou a da abertura mais o prazo. A linha mostra "aberto dd/mm · até ...", e o remédio aberto entra nos avisos e no pulsar da botica como qualquer outro item
+- O prazo que você escolher fica guardado no remédio e vem preenchido da próxima vez
+- Remédio já aberto: dá pra trocar o prazo (mantendo a data em que abriu) ou desfazer a abertura
+- A regra é a mesma pra qualquer local: ligar o "abri" na geladeira e na despensa (B-01) é só mudar LOCAIS_ABRIR
+
 ## v0.2.7 (2026-12-12): botica, remédio sem data e foto da cartela
 - Remédio sem data (B-20): na botica, item sem validade fica com "? conferir a data" até você digitar a data da caixa. Tem filtro próprio ("? Conferir") e aparece no quadro de avisos numa seção "Remédios pra conferir a data", sem cor de alerta e sem fazer a botica pulsar. Fora da botica, item sem validade continua contando como ok
 - Foto da caixa e da cartela (B-22): remédio ganha uma segunda foto, da cartela, no livro de registros. A foto que já existia passa a ser a da caixa. As duas aparecem em miniatura na linha da botica, e o clique amplia

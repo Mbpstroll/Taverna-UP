@@ -88,6 +88,10 @@ class Janela:
         dorflex = self.catalogo.achar("Dorflex")
         self.catalogo.guardar_foto_arquivo(dorflex, os.path.join(dados, "foto.jpg"))
         self.catalogo.guardar_cartela_arquivo(dorflex, os.path.join(dados, "foto2.png"))
+        # um colírio aberto há 20 dias (B-19)
+        colirio = self.estoque.adicionar("Colírio Lacrifilm", "Remédios", 1, "frasco", "botica",
+                                         (date.today() + timedelta(days=300)).isoformat(), "5 MG/ML SOL OFT CT FR GOT X 15 ML")
+        self.estoque.abrir(colirio, 28, (date.today() - timedelta(days=20)).isoformat())
         with open(os.path.join(dados, "ingrediente.png"), "rb") as f:
             self.catalogo.foto_da_api(self.catalogo.resolver("Limão", "Lime"), f.read())
         f1 = fotos.guardar_arquivo(os.path.join(dados, "foto.jpg"))

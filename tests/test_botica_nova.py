@@ -1,4 +1,4 @@
-"""Botica (B-20 a B-22): remédio sem data, foto da cartela."""
+"""Botica (B-18 a B-22): remédio sem data, foto da cartela, "abri", etiquetas e alforjes."""
 import os
 import unittest
 from datetime import date, timedelta
@@ -94,6 +94,75 @@ class TestCartela(unittest.TestCase):
     def test_item_que_nao_e_remedio(self):
         item = self.c.resolver("Arroz", local="despensa")
         self.assertFalse(self.c.obter(item)["remedio"])
+
+
+class TestAbri(unittest.TestCase):
+    def setUp(self):
+        self.e = base.estoque_vazio()
+
+    def tearDown(self):
+        base.fechar_tudo()
+
+    def test_sugestao_pela_apresentacao(self):
+        from taverna.estoque.abertura import sugerir_prazo
+        self.assertEqual(sugerir_prazo("5 MG/ML SOL OFT CT FR GOT X 5 ML")["dias"], 28)
+        self.assertEqual(sugerir_prazo("", "Colírio Moura Brasil")["tipo"], "colírio")
+        self.assertEqual(sugerir_prazo("50 MG/ML PO P/ SUS OR CT FR X 150 ML")["dias"], 7)
+        self.assertEqual(sugerir_prazo("XPE CT FR X 120 ML")["tipo"], "xarope")
+        self.assertEqual(sugerir_prazo("10 MG/G CREM DERM CT BG X 20 G")["dias"], 90)
+        self.assertIsNone(sugerir_prazo("500 MG COM CT X 20")["dias"])
+        self.assertEqual(sugerir_prazo("SOL OFT", ultimo=14), {"dias": 14, "tipo": "", "origem": "seu"})
+
+    def test_validade_que_vence_primeiro(self):
+        from taverna.estoque.abertura import validade_efetiva
+        self.assertEqual(validade_efetiva("2027-06-01", "2026-12-01", 28), ("2026-12-29", "abertura"))
+        self.assertEqual(validade_efetiva("2026-12-10", "2026-12-01", 28), ("2026-12-10", "caixa"))
+        self.assertEqual(validade_efetiva(None, "2026-12-01", 28), ("2026-12-29", "abertura"))
+        self.assertEqual(validade_efetiva("2027-01-01"), ("2027-01-01", "caixa"))
+
+    def test_abrir_muda_o_status(self):
+        id_ = self.e.adicionar("Colírio", "Remédios", 1, "frasco", "botica", dias(400),
+                               "5 MG/ML SOL OFT CT FR GOT X 5 ML")
+        self.assertEqual(self.e.sugestao_abertura(id_)["dias"], 28)
+        self.e.abrir(id_, 28, aberto_em=dias(-27))
+        item = self.e.itens("botica")[0]
+        self.assertTrue(item["pelaAbertura"])
+        self.assertEqual(item["status"], "vencendo")
+        self.assertEqual(item["validadeCaixa"], dias(400))
+        self.assertEqual(item["abertoEm"], dias(-27))
+        self.e.abrir(id_, 28, aberto_em=dias(-40))
+        self.assertEqual(self.e.itens("botica")[0]["status"], "vencido")
+        self.assertEqual(len(self.e.alertas()[0]), 1)
+
+    def test_prazo_fica_guardado_no_item(self):
+        a = self.e.adicionar("Colírio", "Remédios", 1, "frasco", "botica", dias(400))
+        self.e.abrir(a, 15)
+        b = self.e.adicionar("Colírio", "Remédios", 1, "frasco", "botica", dias(500))
+        self.assertEqual(self.e.sugestao_abertura(b), {"dias": 15, "tipo": "", "origem": "seu"})
+
+    def test_desfazer_abertura(self):
+        id_ = self.e.adicionar("Xarope", "Remédios", 1, "frasco", "botica", dias(400))
+        self.e.abrir(id_, 30, aberto_em=dias(-60))
+        self.e.desfazer_abertura(id_)
+        item = self.e.itens("botica")[0]
+        self.assertEqual((item["status"], item["abertoEm"], item["pelaAbertura"]), ("ok", "", False))
+
+    def test_prazo_invalido(self):
+        id_ = self.e.adicionar("Xarope", "Remédios", 1, "frasco", "botica", None)
+        for ruim in ("", "0", "abc", 5000):
+            with self.assertRaises(ValueError):
+                self.e.abrir(id_, ruim)
+
+    def test_aberto_sem_data_da_caixa_sai_do_conferir(self):
+        id_ = self.e.adicionar("Xarope", "Remédios", 1, "frasco", "botica", None)
+        self.e.abrir(id_, 30)
+        self.assertEqual(self.e.itens("botica")[0]["status"], "ok")
+
+    def test_ordem_pela_validade_que_vale(self):
+        a = self.e.adicionar("A colírio", "Remédios", 1, "frasco", "botica", dias(400))
+        self.e.adicionar("B comprimido", "Remédios", 1, "caixa", "botica", dias(100))
+        self.e.abrir(a, 10)
+        self.assertEqual([i["nome"] for i in self.e.itens("botica")], ["A colírio", "B comprimido"])
 
 
 if __name__ == "__main__":

@@ -20,9 +20,10 @@ Leia isto antes de mexer no código. Serve pra achar o arquivo certo sem abrir o
 | `itens/nomes.py` | O que conta como "o mesmo item": sem acento, maiúscula e singular/plural; tipo de medida pela unidade |
 | `itens/catalogo.py` | Classe `Catalogo` (lista central): achar sem duplicar, criar, autocompletar, listar com filtros, onde é usado |
 | `itens/edicao.py` | Renomear (nome antigo vira outro nome), juntar, apagar (só sem uso), fotos (sua nunca é trocada pela da API; remédio tem também a da cartela), padrões |
-| `estoque/constantes.py` | Locais, categorias, unidades, `DIAS_VENCENDO`, `LOCAIS_CONFERIR` (onde item sem data fica "pra conferir") |
+| `estoque/constantes.py` | Locais, categorias, unidades, `DIAS_VENCENDO`, `LOCAIS_CONFERIR` (onde item sem data fica "pra conferir"), `LOCAIS_ABRIR` (onde aparece o botão "abri") |
+| `estoque/abertura.py` | Item aberto (B-19): sugestão de prazo pela apresentação, validade que vale (caixa ou abertura + prazo, a que vencer primeiro) |
 | `estoque/validade.py` | Status (vencido/vencendo/ok), texto do prazo, atalhos, leitura de datas digitadas |
-| `estoque/repositorio.py` | Classe `Estoque`: entradas do estoque (apontam pro item da lista), filtros, estados do cenário, alertas, `pra_conferir` (remédio sem data) |
+| `estoque/repositorio.py` | Classe `Estoque`: entradas do estoque (apontam pro item da lista), filtros, estados do cenário, alertas, `pra_conferir` (remédio sem data), abrir / desfazer abertura |
 | `estoque/formatar.py` | Números e quantidades em texto ("6 latas", "2,5") |
 | `receitas/constantes.py` | Tipos (drink/comida), categorias, unidades |
 | `receitas/repositorio.py` | Classe `Receitas`: listar com filtros, obter, salvar (ingredientes apontam pro item da lista), favoritar, apagar |
@@ -60,7 +61,7 @@ Leia isto antes de mexer no código. Serve pra achar o arquivo certo sem abrir o
 | `ui/CampoItem.qml` | Nome de item com autocompletar da lista central (estoque e receitas usam o mesmo); mostra o princípio ativo e a etiqueta "catálogo" nos remédios |
 | `ui/MarcaItem.qml`, `ui/EtiquetaNovo.qml` | Foto do item ou inicial; etiqueta "item novo" |
 | `cenario/` | Imagem + contornos clicáveis (lê `assets/scene/hotspots.json`) |
-| `estoque/` | ModalEstoque, FormularioItem (na botica: apresentação opcional), CampoValidade, AtalhosValidade, BarraFiltros, LinhaItem (remédio: princípio ativo e apresentação) |
+| `estoque/` | ModalEstoque, FormularioItem (na botica: apresentação opcional), CampoValidade, AtalhosValidade, BarraFiltros, LinhaItem (remédio: princípio ativo, apresentação, fotos, "abri"), PainelAbrir |
 | `quadro/` | Quadro de avisos (ModalQuadro, SecaoAviso, LinhaAviso) |
 | `receitas/ModalReceitas.qml` | Livro do barman/cozinheiro; troca entre as 4 telas abaixo |
 | `receitas/PainelLista.qml` + `CartaoReceita.qml` | Busca, categorias, favoritas e os cartões |

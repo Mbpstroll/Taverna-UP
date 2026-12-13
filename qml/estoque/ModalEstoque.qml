@@ -31,6 +31,8 @@ Modal {
     function abrirEm(novoLocal, idDestaque) {
         local = novoLocal
         destacarId = idDestaque || 0
+        painelAbrir.visible = false
+        ampliar.visible = false
         filtros.limpar()
         formulario.limpar()
         recarregar()
@@ -49,6 +51,7 @@ Modal {
     }
 
     FotoAmpliada { id: ampliar; anchors.fill: parent; z: 50 }
+    PainelAbrir { id: painelAbrir; anchors.fill: parent; z: 40 }
 
     ColumnLayout {
         anchors.fill: parent
@@ -87,6 +90,7 @@ Modal {
                 destacado: m.destacarId === modelData.id || formulario.editandoId === modelData.id
                 onEditar: formulario.editar(modelData)
                 onVerFoto: (url, legenda) => ampliar.mostrar(url, legenda, modelData.nome)
+                onAbrir: painelAbrir.mostrar(modelData)
             }
 
             Text {

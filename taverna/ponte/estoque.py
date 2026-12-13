@@ -36,6 +36,10 @@ class PonteEstoque(QObject):
     def diasVencendo(self):
         return constantes.DIAS_VENCENDO
 
+    @Property("QVariant", constant=True)
+    def locaisAbrir(self):
+        return list(constantes.LOCAIS_ABRIR)
+
     @Slot(str, result="QVariant")
     def categorias(self, local):
         return constantes.CATEGORIAS.get(local, ["Outros"])
@@ -80,6 +84,34 @@ class PonteEstoque(QObject):
             return False
         self.dadosMudaram.emit()
         return True
+
+    # ---------- aberto ----------
+    @Slot(int, result="QVariant")
+    def sugestaoAbertura(self, item_id):
+        try:
+            return self.estoque.sugestao_abertura(item_id)
+        except ValueError:
+            return {"dias": None, "tipo": "", "origem": ""}
+
+    @Slot(int, str, str, result=bool)
+    def abrir(self, item_id, dias, aberto_em):
+        """aberto_em vazio = hoje; já aberto manda a data de antes pra só trocar o prazo."""
+        try:
+            self.estoque.abrir(item_id, dias, aberto_em or None)
+        except ValueError as e:
+            self.erro.emit(str(e))
+            return False
+        self.dadosMudaram.emit()
+        return True
+
+    @Slot(int)
+    def desfazerAbertura(self, item_id):
+        try:
+            self.estoque.desfazer_abertura(item_id)
+        except ValueError as e:
+            self.erro.emit(str(e))
+            return
+        self.dadosMudaram.emit()
 
     @Slot(int, float)
     def mudarQuantidade(self, item_id, delta):

@@ -6,6 +6,9 @@ DIAS_VENCENDO = 3
 # Locais onde item sem validade fica "pra conferir" (B-20) em vez de contar como ok
 LOCAIS_CONFERIR = ("botica",)
 
+# Onde aparece o botão "abri" (B-19). A B-01 é só pôr "geladeira" e "despensa" aqui
+LOCAIS_ABRIR = ("botica",)
+
 LOCAIS = {
     "geladeira": "Geladeira mágica",
     "despensa": "Despensa",

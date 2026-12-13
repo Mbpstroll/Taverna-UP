@@ -16,6 +16,8 @@ Rectangle {
 
     signal editar()
     signal verFoto(string url, string legenda)
+    signal abrir()
+    readonly property bool podeAbrir: item && estoque.locaisAbrir.indexOf(item.local) >= 0
 
     height: 60
     radius: 8
@@ -138,19 +140,30 @@ Rectangle {
             Text {
                 Layout.alignment: Qt.AlignRight
                 visible: linha.item.temValidade
-                text: formato.dataBonita(linha.item.validade)
+                text: (linha.item.abertoEm ? "aberto " + formato.dataCurta(linha.item.abertoEm).slice(0, 5) + "  ·  " : "")
+                      + (linha.item.pelaAbertura ? "até " : "") + formato.dataBonita(linha.item.validade)
                 color: Tema.textoFraco
                 font.pixelSize: Tema.fontePequena
             }
         }
 
         Item {
-          Layout.preferredWidth: 150
+          Layout.preferredWidth: linha.podeAbrir ? 216 : 150
           Layout.fillHeight: true
           Row {
             spacing: 4
             anchors.right: parent.right
             anchors.verticalCenter: parent.verticalCenter
+            Botao {
+                visible: linha.podeAbrir
+                texto: linha.item.abertoEm ? "Aberto" : "Abri"
+                tipo: linha.item.abertoEm ? "fantasma" : "suave"
+                compacto: true
+                width: 62
+                onClicked: linha.abrir()
+                ToolTip.visible: hovered; ToolTip.delay: 500
+                ToolTip.text: linha.item.abertoEm ? "Mudar ou desfazer a abertura" : "Abri hoje: a validade passa a contar da abertura"
+            }
             Botao {
                 texto: "−"; tipo: "suave"; compacto: true; width: 30
                 enabled: linha.item.quantidade > 0
