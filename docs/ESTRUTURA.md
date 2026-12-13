@@ -15,14 +15,14 @@ Leia isto antes de mexer no código. Serve pra achar o arquivo certo sem abrir o
 | Arquivo | O que faz |
 |---|---|
 | `banco/conexao.py` | Abre o SQLite (`~/.local/share/taverna-up/taverna.db`, ou `TAVERNA_DB`); faz cópia de segurança antes de atualizar o esquema (guarda as 3 últimas) |
-| `banco/esquema.py` | Tabelas e migrações (v4 = lista central, v5 = remédios) |
+| `banco/esquema.py` | Tabelas e migrações (v4 = lista central, v5 = remédios, v6 = botica: cartela, abri, etiquetas, alforjes) |
 | `banco/dados_iniciais.py` | Nomes que já vêm na lista na primeira vez |
 | `itens/nomes.py` | O que conta como "o mesmo item": sem acento, maiúscula e singular/plural; tipo de medida pela unidade |
 | `itens/catalogo.py` | Classe `Catalogo` (lista central): achar sem duplicar, criar, autocompletar, listar com filtros, onde é usado |
-| `itens/edicao.py` | Renomear (nome antigo vira outro nome), juntar, apagar (só sem uso), fotos (sua nunca é trocada pela da API), padrões |
-| `estoque/constantes.py` | Locais, categorias, unidades, `DIAS_VENCENDO` |
+| `itens/edicao.py` | Renomear (nome antigo vira outro nome), juntar, apagar (só sem uso), fotos (sua nunca é trocada pela da API; remédio tem também a da cartela), padrões |
+| `estoque/constantes.py` | Locais, categorias, unidades, `DIAS_VENCENDO`, `LOCAIS_CONFERIR` (onde item sem data fica "pra conferir") |
 | `estoque/validade.py` | Status (vencido/vencendo/ok), texto do prazo, atalhos, leitura de datas digitadas |
-| `estoque/repositorio.py` | Classe `Estoque`: entradas do estoque (apontam pro item da lista), filtros, estados do cenário, alertas |
+| `estoque/repositorio.py` | Classe `Estoque`: entradas do estoque (apontam pro item da lista), filtros, estados do cenário, alertas, `pra_conferir` (remédio sem data) |
 | `estoque/formatar.py` | Números e quantidades em texto ("6 latas", "2,5") |
 | `receitas/constantes.py` | Tipos (drink/comida), categorias, unidades |
 | `receitas/repositorio.py` | Classe `Receitas`: listar com filtros, obter, salvar (ingredientes apontam pro item da lista), favoritar, apagar |
@@ -42,10 +42,12 @@ Leia isto antes de mexer no código. Serve pra achar o arquivo certo sem abrir o
 | `avisos.py` | Notificação ao ligar o PC (`main.py --avisar`) |
 | `util/texto.py` | `sem_acento` |
 
-### Banco (esquema 5)
-- `catalogo`: a lista central (nome, chave sem acento, foto e de onde veio, padrões, tipo de medida, princípio ativo dos remédios)
+### Banco (esquema 6)
+- `catalogo`: a lista central (nome, chave sem acento, foto e de onde veio, foto da cartela, padrões, tipo de medida, princípio ativo e prazo depois de aberto dos remédios)
+- `catalogo_etiquetas`: pra que serve cada remédio (B-18)
+- `kits` + `kit_itens`: alforjes (B-21)
 - `catalogo_nomes`: outros nomes de cada item (nome em inglês da API, nomes antigos)
-- `itens`: entradas do estoque (`item_id`, quantidade, unidade, local, validade, apresentação do remédio)
+- `itens`: entradas do estoque (`item_id`, quantidade, unidade, local, validade, apresentação do remédio, aberto em e prazo depois de aberto)
 - `receitas` + `receita_ingredientes` (`item_id`, quantidade, unidade)
 - Item em uso não pode ser apagado (`ON DELETE RESTRICT`)
 
@@ -54,7 +56,7 @@ Leia isto antes de mexer no código. Serve pra achar o arquivo certo sem abrir o
 |---|---|
 | `Main.qml` | Janela, cenário e os modais |
 | `Tema.qml` | Cores, fontes, raios (singleton `Tema`) |
-| `ui/` | Componentes genéricos: Modal, ModalInfo, Botao, Campo, Seletor, Chip, Rotulo, AreaTexto, Foto |
+| `ui/` | Componentes genéricos: Modal, ModalInfo, Botao, Campo, Seletor, Chip, Rotulo, AreaTexto, Foto, FotoAmpliada |
 | `ui/CampoItem.qml` | Nome de item com autocompletar da lista central (estoque e receitas usam o mesmo); mostra o princípio ativo e a etiqueta "catálogo" nos remédios |
 | `ui/MarcaItem.qml`, `ui/EtiquetaNovo.qml` | Foto do item ou inicial; etiqueta "item novo" |
 | `cenario/` | Imagem + contornos clicáveis (lê `assets/scene/hotspots.json`) |
@@ -67,7 +69,7 @@ Leia isto antes de mexer no código. Serve pra achar o arquivo certo sem abrir o
 | `receitas/ImportarReceitas.qml` + `ResultadoImportacao.qml` | Busca na internet com prévia |
 | `livro/ModalLivro.qml` | Livro de registros (janela do fundo); troca entre lista, item e juntar |
 | `livro/PainelItens.qml` + `CartaoItem.qml` | Busca, filtros (sem foto, sem uso, local) e os itens |
-| `livro/DetalheItem.qml` | Item aberto: renomear, foto, outros nomes, padrões, onde é usado, apagar |
+| `livro/DetalheItem.qml` | Item aberto: renomear, foto (remédio: caixa e cartela), outros nomes, padrões, onde é usado, apagar |
 | `livro/JuntarItens.qml` | Escolher o outro item, o nome e a foto que ficam |
 
 Imports nas subpastas: `import ".."` (Tema) e `import "../ui"`.

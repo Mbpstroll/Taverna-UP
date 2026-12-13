@@ -1,8 +1,9 @@
 """Itens do estoque: ler, guardar, editar, filtrar e resumir."""
 from datetime import datetime
 
+from .. import fotos
 from ..util.texto import sem_acento
-from .constantes import LOCAIS
+from .constantes import LOCAIS, LOCAIS_CONFERIR
 from .validade import status_validade, texto_prazo
 
 
@@ -11,8 +12,8 @@ def _agora():
 
 
 def _grupo(status):
-    """Pra filtros e cores: 'sem validade' conta como ok."""
-    return status if status in ("vencido", "vencendo") else "ok"
+    """Pra filtros e cores: 'sem validade' conta como ok; 'conferir' (remédio sem data) é grupo próprio."""
+    return status if status in ("vencido", "vencendo", "conferir") else "ok"
 
 
 class Estoque:
@@ -25,6 +26,9 @@ class Estoque:
     # ---------- leitura ----------
     def _linha(self, r):
         status, dias = status_validade(r["validade"])
+        prazo = texto_prazo(status, dias)
+        if status == "sem" and r["local"] in LOCAIS_CONFERIR:
+            status, prazo = "conferir", "conferir a data"  # B-20: remédio sem data fica com "?" até olhar a caixa
         return {
             "id": r["id"],
             "itemId": r["item_id"],
@@ -40,12 +44,14 @@ class Estoque:
             "status": status,
             "dias": dias if dias is not None else 0,
             "temValidade": dias is not None,
-            "prazo": texto_prazo(status, dias),
+            "prazo": prazo,
+            "foto": fotos.caminho(r["foto"], "ingredientes"),
+            "fotoCartela": fotos.caminho(r["foto_cartela"], "ingredientes"),
         }
 
     def itens(self, local=None):
         """Vencidos primeiro, depois validade mais próxima; sem validade por último."""
-        sql = ("SELECT i.*, c.nome AS nome, c.principio_ativo AS principio "
+        sql = ("SELECT i.*, c.nome AS nome, c.principio_ativo AS principio, c.foto AS foto, c.foto_cartela AS foto_cartela "
                "FROM itens i JOIN catalogo c ON c.id = i.item_id")
         args = ()
         if local:
@@ -57,7 +63,7 @@ class Estoque:
     def listar(self, local, filtro="todos", busca=""):
         """Itens de um local já filtrados + contagem por status (sem filtro)."""
         todos = self.itens(local)
-        contagem = {"total": len(todos), "vencido": 0, "vencendo": 0, "ok": 0}
+        contagem = {"total": len(todos), "vencido": 0, "vencendo": 0, "ok": 0, "conferir": 0}
         for item in todos:
             contagem[_grupo(item["status"])] += 1
         termo = sem_acento(busca)
@@ -77,6 +83,10 @@ class Estoque:
             elif item["status"] == "vencendo":
                 vencendo.append(item)
         return vencidos, vencendo
+
+    def pra_conferir(self):
+        """Remédios sem data (B-20): vão numa seção própria do quadro, sem cor de alerta e sem pulsar a botica."""
+        return [item for item in self.itens() if item["status"] == "conferir"]
 
     def estados_cenario(self):
         """Estado de cada objeto do cenário: {id: {status, contagem}}."""

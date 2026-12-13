@@ -3,6 +3,9 @@
 # Quantos dias antes do vencimento um item conta como "vencendo"
 DIAS_VENCENDO = 3
 
+# Locais onde item sem validade fica "pra conferir" (B-20) em vez de contar como ok
+LOCAIS_CONFERIR = ("botica",)
+
 LOCAIS = {
     "geladeira": "Geladeira mágica",
     "despensa": "Despensa",

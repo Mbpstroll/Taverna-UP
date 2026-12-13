@@ -166,5 +166,7 @@ class Catalogo(Edicao):
             "fotoMinha": r["foto_origem"] == "manual", "categoria": r["categoria"] or "", "local": r["local"] or "",
             "unidade": r["unidade"] or "", "tipoMedida": r["tipo_medida"] or "", "outrosNomes": nomes,
             "principio": r["principio_ativo"] or "",
+            "fotoCartela": fotos.caminho(r["foto_cartela"], PASTA_FOTOS),
+            "remedio": r["local"] == "botica" or bool(r["principio_ativo"]) or any(e["local"] == "botica" for e in estoque),
             "estoque": estoque, "receitas": receitas, "emUso": bool(estoque or receitas),
         }

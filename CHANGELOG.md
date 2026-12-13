@@ -1,5 +1,11 @@
 # Changelog
 
+## v0.2.7 (2026-12-12): botica, remédio sem data e foto da cartela
+- Remédio sem data (B-20): na botica, item sem validade fica com "? conferir a data" até você digitar a data da caixa. Tem filtro próprio ("? Conferir") e aparece no quadro de avisos numa seção "Remédios pra conferir a data", sem cor de alerta e sem fazer a botica pulsar. Fora da botica, item sem validade continua contando como ok
+- Foto da caixa e da cartela (B-22): remédio ganha uma segunda foto, da cartela, no livro de registros. A foto que já existia passa a ser a da caixa. As duas aparecem em miniatura na linha da botica, e o clique amplia
+- Juntar dois itens mantém uma foto de cartela; apagar o item apaga as duas fotos
+- Banco: migração 6 (foto da cartela, campos do "abri", etiquetas de uso e alforjes, pras próximas versões)
+
 ## v0.2.6 (2026-12-12): correção do catálogo de remédios
 - O arquivo do catálogo de remédios não tinha entrado no pacote da v0.2.5 (o projeto ignorava todo arquivo .db); agora ele vem junto
 

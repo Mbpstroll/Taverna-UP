@@ -1,10 +1,18 @@
 """Exposto pra tela como `estoque`."""
 from datetime import date
 
-from PySide6.QtCore import Property, QObject, Signal, Slot
+from PySide6.QtCore import Property, QObject, QUrl, Signal, Slot
 
 from ..estoque import constantes
 from ..estoque.formatar import ler_numero
+
+
+def _url(caminho):
+    return QUrl.fromLocalFile(caminho).toString() if caminho else ""
+
+
+def _com_urls(item):
+    return dict(item, foto=_url(item.get("foto")), fotoCartela=_url(item.get("fotoCartela")))
 
 
 class PonteEstoque(QObject):
@@ -35,7 +43,9 @@ class PonteEstoque(QObject):
     # ---------- leitura ----------
     @Slot(str, str, str, result="QVariant")
     def listar(self, local, filtro, busca):
-        return self.estoque.listar(local, filtro or "todos", busca or "")
+        r = self.estoque.listar(local, filtro or "todos", busca or "")
+        r["itens"] = [_com_urls(i) for i in r["itens"]]
+        return r
 
     @Slot(result="QVariant")
     def estadosCenario(self):
@@ -44,7 +54,7 @@ class PonteEstoque(QObject):
     @Slot(result="QVariant")
     def alertas(self):
         vencidos, vencendo = self.estoque.alertas()
-        return {"vencidos": vencidos, "vencendo": vencendo}
+        return {"vencidos": vencidos, "vencendo": vencendo, "conferir": self.estoque.pra_conferir()}
 
     @Slot(str, str, result="QVariant")
     def sugestoes(self, texto, local):

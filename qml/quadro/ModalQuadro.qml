@@ -9,6 +9,7 @@ Modal {
     id: q
     property var vencidos: []
     property var vencendo: []
+    property var conferir: []
     signal abrirLocal(string local, int itemId)
 
     titulo: "Quadro de avisos"
@@ -23,6 +24,7 @@ Modal {
         const a = estoque.alertas()
         vencidos = a.vencidos
         vencendo = a.vencendo
+        conferir = a.conferir || []
     }
     onAboutToShow: recarregar()
 
@@ -55,6 +57,16 @@ Modal {
                 status: "vencendo"
                 itens: q.vencendo
                 vazio: "Nada vencendo nos próximos dias."
+                onAbrir: (local, itemId) => q.abrirLocal(local, itemId)
+            }
+            // B-20: remédios sem data, sem cor de alerta
+            SecaoAviso {
+                Layout.fillWidth: true
+                visible: q.conferir.length > 0
+                titulo: "Remédios pra conferir a data"
+                status: "conferir"
+                itens: q.conferir
+                vazio: ""
                 onAbrir: (local, itemId) => q.abrirLocal(local, itemId)
             }
             ColumnLayout {

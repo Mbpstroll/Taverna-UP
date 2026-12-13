@@ -21,6 +21,7 @@ Modal {
         let t = n + (n === 1 ? " item" : " itens")
         if (contagem.vencido) t += "  ·  " + contagem.vencido + (contagem.vencido === 1 ? " vencido" : " vencidos")
         if (contagem.vencendo) t += "  ·  " + contagem.vencendo + " vencendo"
+        if (contagem.conferir) t += "  ·  " + contagem.conferir + " pra conferir"
         return t
     }
     corDestaque: contagem.vencido ? Tema.vencido : (contagem.vencendo ? Tema.vencendo : Tema.brilho)
@@ -47,6 +48,8 @@ Modal {
         function onDadosMudaram() { if (m.visible) m.recarregar() }
     }
 
+    FotoAmpliada { id: ampliar; anchors.fill: parent; z: 50 }
+
     ColumnLayout {
         anchors.fill: parent
         anchors.margins: 18
@@ -62,6 +65,7 @@ Modal {
             id: filtros
             Layout.fillWidth: true
             contagem: m.contagem
+            mostrarConferir: m.local === "botica"
             onFiltroChanged: if (m.visible) m.recarregar()
             onBuscaChanged: if (m.visible) m.recarregar()
         }
@@ -82,6 +86,7 @@ Modal {
                 item: modelData
                 destacado: m.destacarId === modelData.id || formulario.editandoId === modelData.id
                 onEditar: formulario.editar(modelData)
+                onVerFoto: (url, legenda) => ampliar.mostrar(url, legenda, modelData.nome)
             }
 
             Text {

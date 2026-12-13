@@ -83,6 +83,11 @@ class Janela:
     def _receitas_exemplo(self):
         from taverna import fotos
         dados = os.path.join(RAIZ, "tests", "dados")
+        # botica: um remédio com foto da caixa e da cartela, e um sem data (B-20, B-22)
+        self.estoque.adicionar("Dorflex", "Remédios", 1, "caixa", "botica", None)
+        dorflex = self.catalogo.achar("Dorflex")
+        self.catalogo.guardar_foto_arquivo(dorflex, os.path.join(dados, "foto.jpg"))
+        self.catalogo.guardar_cartela_arquivo(dorflex, os.path.join(dados, "foto2.png"))
         with open(os.path.join(dados, "ingrediente.png"), "rb") as f:
             self.catalogo.foto_da_api(self.catalogo.resolver("Limão", "Lime"), f.read())
         f1 = fotos.guardar_arquivo(os.path.join(dados, "foto.jpg"))

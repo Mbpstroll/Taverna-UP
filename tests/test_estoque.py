@@ -24,7 +24,7 @@ class TestEstoque(unittest.TestCase):
     def test_listar_filtro_e_contagem(self):
         r = self.e.listar("geladeira", "vencido")
         self.assertEqual([i["nome"] for i in r["itens"]], ["Leite"])
-        self.assertEqual(r["contagem"], {"total": 3, "vencido": 1, "vencendo": 1, "ok": 1})
+        self.assertEqual(r["contagem"], {"total": 3, "vencido": 1, "vencendo": 1, "ok": 1, "conferir": 0})
 
     def test_sem_validade_conta_como_ok(self):
         r = self.e.listar("despensa", "ok")

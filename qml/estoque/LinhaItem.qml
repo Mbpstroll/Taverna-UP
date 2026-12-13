@@ -12,7 +12,10 @@ Rectangle {
     property bool confirmandoExclusao: false
     readonly property bool acabou: item && item.quantidade <= 0
 
+    readonly property bool mostrarFotos: item && item.local === "botica" && (item.foto || item.fotoCartela)
+
     signal editar()
+    signal verFoto(string url, string legenda)
 
     height: 60
     radius: 8
@@ -44,6 +47,37 @@ Rectangle {
         anchors.leftMargin: 22
         anchors.rightMargin: 10
         spacing: 10
+
+        // botica: miniaturas da caixa e da cartela (B-22), clique amplia
+        Row {
+            visible: linha.mostrarFotos
+            spacing: 4
+            Repeater {
+                model: [{ url: linha.item.foto, legenda: "caixa" }, { url: linha.item.fotoCartela, legenda: "cartela" }]
+                delegate: Rectangle {
+                    required property var modelData
+                    visible: !!modelData.url
+                    width: 42; height: 42; radius: 6
+                    color: "#FFFFFF"
+                    border.color: miniMouse.containsMouse ? Tema.madeiraClara : Tema.papelLinha
+                    Image {
+                        anchors.fill: parent; anchors.margins: 3
+                        source: modelData.url || ""
+                        fillMode: Image.PreserveAspectFit
+                        asynchronous: true
+                        sourceSize.width: 84
+                    }
+                    MouseArea {
+                        id: miniMouse
+                        anchors.fill: parent
+                        hoverEnabled: true
+                        cursorShape: Qt.PointingHandCursor
+                        onClicked: linha.verFoto(modelData.url, modelData.legenda)
+                    }
+                    ToolTip.visible: miniMouse.containsMouse; ToolTip.text: "Ver a foto da " + modelData.legenda; ToolTip.delay: 500
+                }
+            }
+        }
 
         ColumnLayout {
             Layout.fillWidth: true
@@ -95,7 +129,7 @@ Rectangle {
                 Text {
                     id: prazo
                     anchors.centerIn: parent
-                    text: linha.item.prazo
+                    text: (linha.item.status === "conferir" ? "?  " : "") + linha.item.prazo
                     color: Tema.textoStatus(linha.item.status)
                     font.pixelSize: Tema.fontePequena
                     font.bold: true

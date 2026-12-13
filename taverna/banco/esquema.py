@@ -191,6 +191,43 @@ def _v5_remedios(con):
     con.execute("ALTER TABLE itens ADD COLUMN apresentacao TEXT")
 
 
+def _v6_botica(con):
+    """Botica (B-18 a B-22): foto da cartela, "abri" com prazo, etiquetas de uso e alforjes (kits de viagem)."""
+    con.execute("ALTER TABLE catalogo ADD COLUMN foto_cartela TEXT")
+    con.execute("ALTER TABLE catalogo ADD COLUMN prazo_aberto INTEGER")
+    con.execute("ALTER TABLE itens ADD COLUMN aberto_em TEXT")
+    con.execute("ALTER TABLE itens ADD COLUMN prazo_aberto INTEGER")
+    con.executescript("""
+    CREATE TABLE IF NOT EXISTS catalogo_etiquetas (
+        item_id INTEGER NOT NULL REFERENCES catalogo(id) ON DELETE CASCADE,
+        etiqueta TEXT NOT NULL,
+        chave TEXT NOT NULL,
+        PRIMARY KEY (item_id, chave)
+    );
+    CREATE INDEX IF NOT EXISTS idx_etiquetas_chave ON catalogo_etiquetas(chave);
+    CREATE TABLE IF NOT EXISTS kits (
+        id INTEGER PRIMARY KEY AUTOINCREMENT,
+        nome TEXT NOT NULL,
+        ida TEXT,
+        volta TEXT,
+        criado_em TEXT NOT NULL
+    );
+    CREATE TABLE IF NOT EXISTS kit_itens (
+        id INTEGER PRIMARY KEY AUTOINCREMENT,
+        kit_id INTEGER NOT NULL REFERENCES kits(id) ON DELETE CASCADE,
+        item_id INTEGER NOT NULL REFERENCES catalogo(id) ON DELETE RESTRICT,
+        categoria TEXT,
+        quantidade REAL NOT NULL,
+        unidade TEXT,
+        validade TEXT,
+        apresentacao TEXT,
+        aberto_em TEXT,
+        prazo_aberto INTEGER
+    );
+    CREATE INDEX IF NOT EXISTS idx_kit_itens_kit ON kit_itens(kit_id);
+    """)
+
+
 # (versão, função). Nunca mude uma migração já lançada: crie a próxima.
 MIGRACOES = [
     (1, _v1_sugestoes_iniciais),
@@ -198,6 +235,7 @@ MIGRACOES = [
     (3, _v3_fotos_ingredientes),
     (4, _v4_lista_central),
     (5, _v5_remedios),
+    (6, _v6_botica),
 ]
 
 

@@ -37,6 +37,7 @@ ColumnLayout {
         else if (r.conflito) { conflitoId = r.conflito; mensagem = "Já existe o item \"" + r.conflitoNome + "\"." }
     }
 
+    readonly property int tamFoto: d.item.remedio ? 130 : 180
     readonly property var categorias: [""].concat(itens.todasCategorias)
     readonly property var chavesLocais: [""].concat(Object.keys(itens.locais))
     readonly property var unidades: [""].concat(itens.unidades)
@@ -54,6 +55,12 @@ ColumnLayout {
         title: "Escolher foto do item"
         nameFilters: ["Imagens (*.jpg *.jpeg *.png)"]
         onAccepted: if (itens.trocarFoto(d.item.id, selectedFile)) d.avisar("Foto trocada em todo o app.", false)
+    }
+    FileDialog {
+        id: escolherCartela
+        title: "Escolher foto da cartela"
+        nameFilters: ["Imagens (*.jpg *.jpeg *.png)"]
+        onAccepted: if (itens.trocarCartela(d.item.id, selectedFile)) d.avisar("Foto da cartela guardada.", false)
     }
 
     RowLayout {
@@ -102,8 +109,8 @@ ColumnLayout {
                     Layout.alignment: Qt.AlignTop
                     spacing: 6
                     Rectangle {
-                        Layout.preferredWidth: 180
-                        Layout.preferredHeight: 180
+                        Layout.preferredWidth: d.tamFoto
+                        Layout.preferredHeight: d.tamFoto
                         radius: 10
                         color: "#FFF8EA"
                         border.color: Tema.papelLinha
@@ -115,11 +122,49 @@ ColumnLayout {
                         Botao { texto: "Tirar"; tipo: "fantasma"; compacto: true; visible: !!d.item.foto; onClicked: itens.tirarFoto(d.item.id) }
                     }
                     Text {
-                        visible: !!d.item.foto
-                        text: d.item.fotoMinha ? "foto sua" : "foto da internet"
+                        visible: !!d.item.foto || !!d.item.remedio
+                        text: (d.item.remedio ? "caixa" : "") + (d.item.remedio && d.item.foto ? "  ·  " : "")
+                              + (d.item.foto ? (d.item.fotoMinha ? "foto sua" : "foto da internet") : "")
                         color: Tema.textoFraco
                         font.pixelSize: Tema.fontePequena
                     }
+                }
+
+                // remédios: segunda foto, da cartela (B-22)
+                ColumnLayout {
+                    Layout.alignment: Qt.AlignTop
+                    visible: !!d.item.remedio
+                    spacing: 6
+                    Rectangle {
+                        Layout.preferredWidth: d.tamFoto
+                        Layout.preferredHeight: d.tamFoto
+                        radius: 10
+                        color: "#FFF8EA"
+                        border.color: Tema.papelLinha
+                        Image {
+                            anchors.fill: parent
+                            anchors.margins: 12
+                            visible: !!d.item.fotoCartela
+                            source: d.item.fotoCartela || ""
+                            fillMode: Image.PreserveAspectFit
+                            asynchronous: true
+                            sourceSize.width: 360
+                        }
+                        Text {
+                            anchors.centerIn: parent
+                            visible: !d.item.fotoCartela
+                            text: "Sem foto\nda cartela"
+                            horizontalAlignment: Text.AlignHCenter
+                            color: Tema.textoFraco
+                            font.pixelSize: Tema.fontePequena + 1
+                        }
+                    }
+                    RowLayout {
+                        spacing: 6
+                        Botao { texto: d.item.fotoCartela ? "Trocar foto" : "Escolher foto"; tipo: "suave"; compacto: true; onClicked: escolherCartela.open() }
+                        Botao { texto: "Tirar"; tipo: "fantasma"; compacto: true; visible: !!d.item.fotoCartela; onClicked: itens.tirarCartela(d.item.id) }
+                    }
+                    Text { text: "cartela"; color: Tema.textoFraco; font.pixelSize: Tema.fontePequena }
                 }
 
                 ColumnLayout {

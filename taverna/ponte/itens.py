@@ -81,6 +81,7 @@ class PonteItens(QObject):
         if not r:
             return {}
         r["foto"] = _url(r["foto"])
+        r["fotoCartela"] = _url(r.get("fotoCartela"))
         return r
 
     # ---------- edição ----------
@@ -110,6 +111,14 @@ class PonteItens(QObject):
     @Slot(int, result=bool)
     def tirarFoto(self, item_id):
         return self._tentar(self.catalogo.definir_foto, item_id, "")
+
+    @Slot(int, str, result=bool)
+    def trocarCartela(self, item_id, url_arquivo):
+        return self._tentar(self.catalogo.guardar_cartela_arquivo, item_id, QUrl(url_arquivo).toLocalFile())
+
+    @Slot(int, result=bool)
+    def tirarCartela(self, item_id):
+        return self._tentar(self.catalogo.definir_cartela, item_id, "")
 
     @Slot(int, str, str, str, str, result=bool)
     def salvarPadroes(self, item_id, categoria, local, unidade, tipo_medida):

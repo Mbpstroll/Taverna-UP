@@ -48,6 +48,13 @@ class Edicao:
         self.con.execute("UPDATE itens SET item_id=? WHERE item_id=?", (fica_id, sai_id))
         self.con.execute("UPDATE receita_ingredientes SET item_id=? WHERE item_id=?", (fica_id, sai_id))
         self.con.execute("UPDATE catalogo_nomes SET item_id=? WHERE item_id=?", (fica_id, sai_id))
+        self.con.execute("UPDATE kit_itens SET item_id=? WHERE item_id=?", (fica_id, sai_id))
+        self.con.execute("""INSERT OR IGNORE INTO catalogo_etiquetas(item_id, etiqueta, chave)
+                            SELECT ?, etiqueta, chave FROM catalogo_etiquetas WHERE item_id=?""", (fica_id, sai_id))
+        # cartela: fica a de quem deu a foto da caixa; se ela não tiver, a do outro
+        dono, outro = (sai, fica) if foto_de_id == sai_id else (fica, sai)
+        cartela = dono["foto_cartela"] or outro["foto_cartela"]
+        cartela_descartada = outro["foto_cartela"] if cartela != outro["foto_cartela"] else dono["foto_cartela"]
 
         foto, origem = (sai["foto"], sai["foto_origem"]) if foto_de_id == sai_id else (fica["foto"], fica["foto_origem"])
         descartada = fica["foto"] if foto_de_id == sai_id else sai["foto"]
@@ -56,30 +63,35 @@ class Edicao:
 
         self.con.execute("DELETE FROM catalogo WHERE id=?", (sai_id,))
         self.con.execute(
-            """UPDATE catalogo SET nome=?, chave=?, foto=?, foto_origem=?,
+            """UPDATE catalogo SET nome=?, chave=?, foto=?, foto_origem=?, foto_cartela=?,
                  categoria=COALESCE(categoria,?), local=COALESCE(local,?), unidade=COALESCE(unidade,?),
-                 tipo_medida=COALESCE(tipo_medida,?), usos=usos+?, atualizado_em=? WHERE id=?""",
-            (nome_final, chave(nome_final), foto, origem, sai["categoria"], sai["local"], sai["unidade"],
-             sai["tipo_medida"], sai["usos"], _agora(), fica_id),
+                 tipo_medida=COALESCE(tipo_medida,?), principio_ativo=COALESCE(principio_ativo,?),
+                 prazo_aberto=COALESCE(prazo_aberto,?), usos=usos+?, atualizado_em=? WHERE id=?""",
+            (nome_final, chave(nome_final), foto, origem, cartela, sai["categoria"], sai["local"], sai["unidade"],
+             sai["tipo_medida"], sai["principio_ativo"], sai["prazo_aberto"], sai["usos"], _agora(), fica_id),
         )
         self.con.execute("DELETE FROM catalogo_nomes WHERE chave=?", (chave(nome_final),))
         self.adicionar_nome(fica_id, nome_perdido, "antigo")
         self.con.commit()
         if descartada and descartada != foto:
             fotos.apagar(descartada, PASTA_FOTOS)
+        if cartela_descartada and cartela_descartada != cartela:
+            fotos.apagar(cartela_descartada, PASTA_FOTOS)
 
     def apagar(self, item_id):
         """Só apaga item sem uso."""
         r = self._linha(item_id)
         usos = self.con.execute(
-            "SELECT (SELECT COUNT(*) FROM itens WHERE item_id=?) + (SELECT COUNT(*) FROM receita_ingredientes WHERE item_id=?)",
-            (item_id, item_id)).fetchone()[0]
+            """SELECT (SELECT COUNT(*) FROM itens WHERE item_id=?) + (SELECT COUNT(*) FROM receita_ingredientes WHERE item_id=?)
+                      + (SELECT COUNT(*) FROM kit_itens WHERE item_id=?)""",
+            (item_id, item_id, item_id)).fetchone()[0]
         if usos:
             raise ValueError("Esse item está sendo usado. Tire ele do estoque e das receitas antes de apagar.")
         self.con.execute("DELETE FROM catalogo WHERE id=?", (item_id,))
         self.con.commit()
-        if r["foto"]:
-            fotos.apagar(r["foto"], PASTA_FOTOS)
+        for arquivo in (r["foto"], r["foto_cartela"]):
+            if arquivo:
+                fotos.apagar(arquivo, PASTA_FOTOS)
 
     # ---------- fotos ----------
     def definir_foto(self, item_id, arquivo, origem="manual"):
@@ -104,6 +116,19 @@ class Edicao:
         arquivo = fotos.guardar_bytes(dados, PASTA_FOTOS)
         self.con.execute("UPDATE catalogo SET foto=?, foto_origem='api' WHERE id=?", (arquivo, item_id))
         return True
+
+    def definir_cartela(self, item_id, arquivo):
+        """Segunda foto dos remédios (a primeira é a da caixa). '' tira."""
+        r = self._linha(item_id)
+        self.con.execute("UPDATE catalogo SET foto_cartela=?, atualizado_em=? WHERE id=?",
+                         (arquivo or None, _agora(), item_id))
+        self.con.commit()
+        if r["foto_cartela"] and r["foto_cartela"] != arquivo:
+            fotos.apagar(r["foto_cartela"], PASTA_FOTOS)
+
+    def guardar_cartela_arquivo(self, item_id, caminho):
+        self._linha(item_id)
+        self.definir_cartela(item_id, fotos.guardar_arquivo(caminho, PASTA_FOTOS))
 
     def sem_foto(self, item_id):
         return not self._linha(item_id)["foto"]
