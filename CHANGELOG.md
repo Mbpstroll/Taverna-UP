@@ -1,5 +1,9 @@
 # Changelog
 
+## v0.3.2 (2026-12-13): botões que piscavam
+- Correção: os botões sem fundo ("Retirar", "Mandar pra lista…" e outros do mesmo tipo) piscavam ao passar o mouse e o destaque sumia com o mouse parado. O destaque agora é um tom mais escuro que o das linhas e aparece aos poucos, sem passar por cinza
+- O ✕ de fechar das janelas tinha a mesma piscada na animação e foi corrigido junto
+
 ## v0.3.1 (2026-12-13): listas de compras salvas e quadro só de avisos
 - Listas de compras salvas, na Cesta do mercador (mesa da direita, perto da porta): crie listas com nome (ex: "Churrasco de sábado"), monte com calma e use na hora da compra. A cesta pulsa quando falta algo em casa
 - "Faltando em casa": lista fixa com os itens do "sempre ter em casa" (entram e saem sozinhos) e o que você põe à mão. A lista de compras antiga virou ela, sem perder nada. "Mandar pra lista…" copia um item pra uma lista com nome

@@ -12,13 +12,18 @@ AbstractButton {
     hoverEnabled: true
     focusPolicy: Qt.TabFocus
 
+    function invisivel(cor) { return Qt.rgba(cor.r, cor.g, cor.b, 0) }
+
     readonly property color corFundo: {
         if (!enabled) return Tema.papelEscuro
         switch (tipo) {
         case "acao": return hovered ? Tema.acaoHover : Tema.acao
-        case "madeira": return hovered ? Tema.madeiraClara : "transparent"
+        // "invisível" é a mesma cor do destaque com transparência total: "transparent" puro é preto invisível,
+        // e a animação passava por um cinza escuro (o botão piscava ao passar o mouse)
+        case "madeira": return hovered ? Tema.madeiraClara : invisivel(Tema.madeiraClara)
         case "perigo": return hovered ? "#D2463B" : Tema.vencido
-        case "fantasma": return hovered ? Tema.papelEscuro : "transparent"
+        // destaque mais escuro que as linhas (papelEscuro), senão some em cima delas
+        case "fantasma": return hovered ? Tema.papelLinha : invisivel(Tema.papelLinha)
         default: return hovered ? Tema.papelLinha : Tema.papelEscuro
         }
     }
