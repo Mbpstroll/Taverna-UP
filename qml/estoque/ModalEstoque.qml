@@ -121,6 +121,29 @@ Modal {
         }
     }
 
+    // aviso flutuante no rodapé: não ocupa lugar na linha dos filtros
+    Rectangle {
+        objectName: "avisoFlutuante"
+        z: 30
+        visible: m.aviso !== "" && !m.formAberto
+        anchors.horizontalCenter: parent.horizontalCenter
+        anchors.bottom: parent.bottom
+        anchors.bottomMargin: 18
+        width: textoAviso.implicitWidth + 32
+        height: textoAviso.implicitHeight + 16
+        radius: height / 2
+        color: Tema.okTexto
+        Text {
+            id: textoAviso
+            anchors.centerIn: parent
+            text: m.aviso
+            textFormat: Text.PlainText
+            color: "white"
+            font.pixelSize: Tema.fonte
+            font.bold: true
+        }
+    }
+
     FotoAmpliada { id: ampliar; anchors.fill: parent; z: 50 }
     PainelAbrir { id: painelAbrir; anchors.fill: parent; z: 40 }
 
@@ -141,14 +164,6 @@ Modal {
                 onClicked: { m.aba = "alforjes"; painelAlforjes.kitAberto = 0; painelAlforjes.recarregar() }
             }
             Item { Layout.fillWidth: true }
-            Text {
-                visible: m.aviso !== "" && !m.formAberto
-                text: m.aviso
-                textFormat: Text.PlainText
-                color: Tema.okTexto
-                font.pixelSize: Tema.fonte
-                font.bold: true
-            }
             Botao {
                 objectName: "botaoGuardarNovoBotica"
                 visible: m.aba === "armario" && !m.formAberto
@@ -199,14 +214,6 @@ Modal {
             Chip {
                 objectName: "visaoBlocos"; texto: "▦"; ativo: m.visao === "blocos"; onClicked: m.mudarVisao("blocos")
                 ToolTip.visible: hovered; ToolTip.text: "Ver em blocos"; ToolTip.delay: 400
-            }
-            Text {
-                visible: m.aviso !== "" && !m.formAberto && m.local !== "botica"
-                text: m.aviso
-                textFormat: Text.PlainText
-                color: Tema.okTexto
-                font.pixelSize: Tema.fonte
-                font.bold: true
             }
             Botao {
                 objectName: "botaoGuardarNovo"

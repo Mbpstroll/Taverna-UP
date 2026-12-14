@@ -60,6 +60,25 @@ class TestInterface(unittest.TestCase):
         self.assertFalse(m.property("formAberto"))
         m.close()
 
+    def test_aviso_nao_empurra_o_botao_guardar(self):
+        from PySide6.QtCore import QPointF
+        for local, nome in (("despensa", "botaoGuardarNovo"), ("botica", "botaoGuardarNovoBotica")):
+            self.j.abrir_estoque(local)
+            m = self.j.objeto("ModalEstoque")
+            self.j.esperar(0.4)
+            botao = self.j.por_nome(nome)
+            fundo = m.property("contentItem")
+            antes = botao.mapToItem(fundo, QPointF(0, 0)).x()
+            m.setProperty("aviso", "Vodka com um nome bem comprido atualizado.")
+            self.j.processar()
+            self.assertTrue(self.j.por_nome("avisoFlutuante").property("visible"))
+            depois = botao.mapToItem(fundo, QPointF(0, 0)).x()
+            self.assertEqual(antes, depois)
+            self.assertLessEqual(depois + botao.width(), fundo.width())
+            m.setProperty("aviso", "")
+            m.close()
+            self.j.esperar(0.4)
+
     def test_mais_menos_durante_edicao_atualiza_o_formulario(self):
         from PySide6.QtCore import QMetaObject, Q_ARG
         self.j.abrir_estoque("despensa")

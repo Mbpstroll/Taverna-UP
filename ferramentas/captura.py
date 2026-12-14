@@ -25,6 +25,10 @@ def main():
         j.pontes[0].dadosMudaram.emit()
         j.abrir_estoque("geladeira")
         j.visao("blocos")
+    elif tela == "aviso-salvo":  # v0.3.3: aviso flutuante não empurra o botão
+        j.abrir_estoque("despensa")
+        j.visao("blocos")
+        j.objeto("ModalEstoque").setProperty("aviso", "Vodka atualizado.")
     elif tela.startswith("blocos-"):  # blocos-geladeira, blocos-botica...
         j.abrir_estoque(tela.split("-", 1)[1])
         j.visao("blocos")
