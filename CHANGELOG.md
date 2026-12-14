@@ -1,5 +1,8 @@
 # Changelog
 
+## Ainda sem versão
+- Correção: o aviso de item salvo (ex: "Vodka atualizado.") empurrava o "+ Guardar item novo" pra fora da janela. Agora ele aparece flutuando no rodapé e some sozinho
+
 ## v0.3.2 (2026-12-13): botões que piscavam
 - Correção: os botões sem fundo ("Retirar", "Mandar pra lista…" e outros do mesmo tipo) piscavam ao passar o mouse e o destaque sumia com o mouse parado. O destaque agora é um tom mais escuro que o das linhas e aparece aos poucos, sem passar por cinza
 - O ✕ de fechar das janelas tinha a mesma piscada na animação e foi corrigido junto
