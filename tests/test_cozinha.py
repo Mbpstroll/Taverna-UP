@@ -1,8 +1,9 @@
-"""Etapa 3 (v0.3.0): "dá pra fazer", "falta X", itens ligados, "tenho sempre" e "Pôr o que falta na lista"."""
+"""Etapa 3: "dá pra fazer", "falta X", itens ligados, "tenho sempre", "Pôr o que falta na lista" e "Fiz essa receita"."""
 import unittest
+from datetime import date, timedelta
 from types import SimpleNamespace
 
-from taverna.cozinha import Disponibilidade
+from taverna.cozinha import Disponibilidade, Fazer
 from taverna.cozinha.unidades import normalizar
 from taverna.receitas import Receitas
 from tests import base
@@ -27,6 +28,7 @@ class Base(unittest.TestCase):
         banco = SimpleNamespace(con=self.e.con)
         self.r = Receitas(banco, self.e.catalogo)
         self.d = Disponibilidade(banco)
+        self.f = Fazer(banco, self.d)
         self.c = base.compras_de(self.e)
 
     def tearDown(self):
@@ -200,6 +202,119 @@ class TestListaECompras(Base):
         cafe = self.e.catalogo.achar("Café em pó")
         self.c.definir_minimo(cafe, 1, "pacote")
         self.assertEqual(self.c.adicionar_itens(self.d.que_faltam(rid)), 0)
+
+
+class TestFiz(Base):
+    def qtd(self, entrada_id):
+        return self.e.con.execute("SELECT quantidade FROM itens WHERE id=?", (entrada_id,)).fetchone()[0]
+
+    def campos(self, plano, **trocas):
+        """O que a tela manda: os campos do plano, com trocas por nome do item (primeira entrada)."""
+        saidas = []
+        for b in plano["blocos"]:
+            for n, s in enumerate(b["saidas"]):
+                sai = trocas[b["nome"]] if n == 0 and b["nome"] in trocas else s["sai"]
+                saidas.append({"id": s["id"], "itemId": b["itemId"], "quantidade": sai, "unidade": s["unidade"]})
+        return saidas
+
+    def daqui(self, dias):
+        return (date.today() + timedelta(days=dias)).isoformat()
+
+    def test_tira_primeiro_o_que_vence_antes_e_converte(self):
+        rid = self.receita("Vitamina", ("700", "ml", "Leite"), tipo="comida")
+        sem_data = self.guardar("Leite", 1, "L")
+        depois = self.guardar("Leite", 1, "L", validade=self.daqui(20))
+        antes = self.guardar("Leite", 500, "ml", validade=self.daqui(2))
+        vencido = self.guardar("Leite", 1, "L", validade=self.daqui(-1))
+        plano = self.f.plano(rid)
+        self.assertEqual([(s["id"], s["sai"], s["unidade"]) for s in plano["blocos"][0]["saidas"]],
+                         [(antes, "500", "ml"), (depois, "200", "ml"), (sem_data, "0", "ml")])
+        self.assertEqual(self.qtd(antes), 500)  # montar o plano não tira nada
+        self.assertEqual(self.f.aplicar(self.campos(plano)), 1)
+        self.assertEqual([self.qtd(i) for i in (antes, depois, sem_data, vencido)], [0, 0.8, 1, 1])  # zerada não é apagada
+
+    def test_aberto_vence_antes(self):
+        rid = self.receita("Copo", ("200", "ml", "Leite"), tipo="comida")
+        self.guardar("Leite", 1, "L", validade=self.daqui(5))
+        aberto = self.guardar("Leite", 1, "L", validade=self.daqui(60))
+        self.e.abrir(aberto, 3)
+        self.assertEqual(self.f.plano(rid)["blocos"][0]["saidas"][0]["id"], aberto)
+
+    def test_a_gosto_e_unidade_que_nao_converte_vem_zero(self):
+        rid = self.receita("Doce", ("2", "colher (sopa)", "Açúcar"), ("", "a gosto", "Sal"), tipo="comida")
+        acucar = self.guardar("Açúcar", 1, "kg", "despensa")
+        sal = self.guardar("Sal", 1, "kg", "despensa")
+        plano = self.f.plano(rid)
+        self.assertEqual([(b["saidas"][0]["sai"], b["saidas"][0]["unidade"]) for b in plano["blocos"]], [("0", "g")] * 2)
+        with self.assertRaises(ValueError):
+            self.f.aplicar(self.campos(plano))  # tudo zero: nada a tirar
+        self.f.aplicar(self.campos(plano, **{"Açúcar": "30"}))
+        self.assertEqual((self.qtd(acucar), self.qtd(sal)), (0.97, 1))
+
+    def test_pouco_tira_o_que_tem(self):
+        rid = self.receita("Shot", ("60", "ml", "Cachaça"))
+        cachaca = self.guardar("Cachaça", 30, "ml", "despensa")
+        plano = self.f.plano(rid)
+        self.assertEqual(plano["blocos"][0]["aviso"], "tem menos do que a receita pede")
+        self.f.aplicar(self.campos(plano))
+        self.assertEqual(self.qtd(cachaca), 0)
+
+    def test_mesmo_item_duas_vezes_e_ligado_nao_tiram_em_dobro(self):
+        rid = self.receita("Dupla", ("1", "un", "Limão"), ("2", "un", "Limão"), ("30", "ml", "Suco de limão"))
+        limao = self.guardar("Limão", 5, "un")
+        self.e.catalogo.ligar(self.e.catalogo.achar("Suco de limão"), "Limão")
+        plano = self.f.plano(rid)
+        self.assertEqual(len(plano["blocos"]), 1)
+        self.assertEqual(plano["blocos"][0]["pede"], "1 un + 2 un + 30 ml de Suco de limão")
+        self.assertEqual([s["sai"] for s in plano["blocos"][0]["saidas"]], ["3"])
+        self.f.aplicar(self.campos(plano))
+        self.assertEqual(self.qtd(limao), 2)
+
+    def test_ligado_que_converte_sai_do_item_ligado(self):
+        rid = self.receita("Mingau", ("300", "ml", "Leite integral"), ("300", "ml", "Leite desnatado"), tipo="comida")
+        leite = self.guardar("Leite", 500, "ml")
+        for nome in ("Leite integral", "Leite desnatado"):
+            self.e.catalogo.ligar(self.e.catalogo.achar(nome), "Leite")
+        self.assertEqual(self.f.plano(rid)["blocos"][0]["saidas"][0]["sai"], "500")  # o que um usa não sobra pro outro
+        self.f.aplicar(self.campos(self.f.plano(rid)))
+        self.assertEqual(self.qtd(leite), 0)
+
+    def test_tenho_sempre_botica_e_falta_nao_tiram(self):
+        rid = self.receita("Chá", ("200", "ml", "Água"), ("1", "un", "Gengibre"), ("1", "un", "Mel"))
+        agua = self.guardar("Água", 1, "L")
+        gengibre = self.guardar("Gengibre", 2, "un", "botica")
+        self.e.catalogo.definir_sempre_tem(self.e.catalogo.achar("Água"), True)
+        plano = self.f.plano(rid)
+        self.assertEqual(plano, {"blocos": [], "ficam": [{"nome": "Água", "texto": "tenho sempre"},
+                                                         {"nome": "Gengibre", "texto": "não tem em casa"},
+                                                         {"nome": "Mel", "texto": "não tem em casa"}]})
+        with self.assertRaises(ValueError):  # nem forçando: botica nunca sai
+            self.f.aplicar([{"id": gengibre, "itemId": self.e.catalogo.achar("Gengibre"), "quantidade": "1", "unidade": "un"}])
+        self.assertEqual((self.qtd(agua), self.qtd(gengibre)), (1, 2))
+
+    def test_tudo_ou_nada(self):
+        rid = self.receita("Caipirinha", ("1", "un", "Limão"), ("60", "ml", "Cachaça"))
+        limao = self.guardar("Limão", 3, "un")
+        cachaca = self.guardar("Cachaça", 1, "L", "despensa")
+        plano = self.f.plano(rid)
+        for ruim in ("1001", "-1", "abc", "nan"):
+            with self.assertRaises(ValueError, msg=ruim):
+                self.f.aplicar(self.campos(plano, **{"Cachaça": ruim}))
+            self.assertEqual((self.qtd(limao), self.qtd(cachaca)), (3, 1), ruim)
+        self.e.mudar_quantidade(cachaca, -0.95)  # o estoque mudou com a tela aberta: 50 ml não dá pra 60
+        with self.assertRaises(ValueError):
+            self.f.aplicar(self.campos(plano))
+        self.e.remover(cachaca)
+        with self.assertRaises(ValueError):
+            self.f.aplicar(self.campos(plano))
+        self.assertEqual(self.qtd(limao), 3)
+
+    def test_arredondamento_nao_deixa_resto(self):
+        rid = self.receita("Terço", ("1/3", "un", "Limão"), ("5", "ml", "Baunilha"), tipo="comida")
+        limao = self.guardar("Limão", 1 / 3, "un")
+        baunilha = self.guardar("Baunilha", 1, "L", "despensa")
+        self.f.aplicar(self.campos(self.f.plano(rid)))
+        self.assertEqual((self.qtd(limao), self.qtd(baunilha)), (0, 0.995))
 
 
 class TestMigracao(unittest.TestCase):

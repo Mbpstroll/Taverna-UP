@@ -3,7 +3,7 @@
     python3 ferramentas/captura.py [tela] [saida.png]
     telas: cena, hover, geladeira, despensa, botica, blocos-<local>, alforjes, quadro, compras,
            cesta, lista, lista-concluida, faltando, escolher-lista, hover-cesta,
-           drinks, comidas, receita, receita-estoque, drinks-estoque, editor, importar, livro, item, juntar, sempre-ter, busca, busca-aberta
+           drinks, comidas, receita, receita-estoque, drinks-estoque, fiz, editor, importar, livro, item, juntar, sempre-ter, busca, busca-aberta
 """
 import os
 import sys
@@ -64,6 +64,11 @@ def main():
             j.abrir_receitas("drink", "detalhe", 1)
         else:
             j.abrir_receitas("drink")
+    elif tela == "fiz":  # "Fiz essa receita": o que sai do estoque
+        j.estoque_pra_caipirinha()
+        j.abrir_receitas("drink", "detalhe", 1)
+        j.por_nome("botaoFiz").clicked.emit()
+        j.processar()
     elif tela == "editor":
         j.abrir_receitas("drink", "editor", 1)
     elif tela == "importar":

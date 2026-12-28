@@ -7,11 +7,14 @@ class PonteCozinha(QObject):
     mudou = Signal()
     # comprasMudou: "Pôr o que falta na lista" mexeu numa lista (ligado ao listas.dadosMudaram, num sentido só)
     comprasMudou = Signal()
+    # estoqueMudou: o "Fiz essa receita" tirou do estoque (ligado ao estoque.dadosMudaram, num sentido só)
+    estoqueMudou = Signal()
     erro = Signal(str)
 
-    def __init__(self, disponibilidade, listas, parent=None):
+    def __init__(self, disponibilidade, listas, fazer, parent=None):
         super().__init__(parent)
         self.disponibilidade = disponibilidade
+        self.fazer = fazer
         self.listas = listas
 
     @Slot(int, result="QVariant")
@@ -29,3 +32,18 @@ class PonteCozinha(QObject):
         self.listas.lembrar_escolhida(lista_id)
         self.comprasMudou.emit()
         return entraram
+
+    @Slot(int, result="QVariant")
+    def planoFiz(self, receita_id):
+        return self.fazer.plano(receita_id)
+
+    @Slot("QVariant", result=int)
+    def confirmarFiz(self, saidas):
+        """Tira do estoque o que está nos campos. Retorna quantos itens saíram, -1 = erro (nada foi tirado)."""
+        try:
+            n = self.fazer.aplicar(saidas.toVariant() if hasattr(saidas, "toVariant") else saidas)
+        except ValueError as e:
+            self.erro.emit(str(e))
+            return -1
+        self.estoqueMudou.emit()
+        return n

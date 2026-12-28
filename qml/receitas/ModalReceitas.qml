@@ -7,7 +7,7 @@ import "../ui"
 Modal {
     id: mr
     property string tipo: "drink"
-    property string modo: "lista"      // lista | detalhe | editor | importar | categorias
+    property string modo: "lista"      // lista | detalhe | editor | importar | categorias | fiz
     readonly property var info: receitas.tipos[tipo] || ({})
 
     titulo: (info.titulo || "") + "  ·  " + (info.subtitulo || "")
@@ -32,7 +32,7 @@ Modal {
     StackLayout {
         anchors.fill: parent
         anchors.margins: 18
-        currentIndex: ["lista", "detalhe", "editor", "importar", "categorias"].indexOf(mr.modo)
+        currentIndex: ["lista", "detalhe", "editor", "importar", "categorias", "fiz"].indexOf(mr.modo)
 
         PainelLista {
             id: lista
@@ -46,6 +46,7 @@ Modal {
             id: detalhe
             onVoltar: mr.modo = "lista"
             onEditar: receitaId => mr.editar(receitaId)
+            onFiz: receitaId => { fizReceita.carregar(receitaId, detalhe.r.nome); mr.modo = "fiz" }
         }
         EditorReceita {
             id: editor
@@ -63,6 +64,14 @@ Modal {
             id: gerenciar
             tipo: mr.tipo
             onVoltar: mr.modo = "lista"
+        }
+        FizReceita {
+            id: fizReceita
+            onVoltar: mr.modo = "detalhe"
+            onFeita: n => {
+                mr.ver(detalhe.r.id)   // recarrega: escondida, a receita não ouviu o estoque mudar
+                detalhe.avisar("Feito! " + (n === 1 ? "1 item saiu" : n + " itens saíram") + " do estoque.")
+            }
         }
     }
 }

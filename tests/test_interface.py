@@ -658,6 +658,42 @@ class TestInterface(unittest.TestCase):
         self.j.processar()
         self.assertEqual(self.j.avisos_qml, [])
 
+    def test_fiz_essa_receita(self):
+        self._com_estoque_da_caipirinha()
+        self.j.abrir_receitas("drink", "detalhe", 1)
+        modal, fiz = self.j.objeto("ModalReceitas"), self.j.por_nome("fizReceita")
+        self.j.por_nome("botaoFiz").clicked.emit()
+        self.j.processar()
+        self.assertEqual(modal.property("modo"), "fiz")
+        entradas = {i["nome"]: i for i in self.j.estoque.itens() if i["nome"] in ("Limão", "Açúcar", "Cachaça")}
+        campo = {n: [o for o in self.j.todos_itens() if o.objectName() == f"campoSai_{i['id']}"][0] for n, i in entradas.items()}
+        self.assertEqual({n: c.property("text") for n, c in campo.items()}, {"Limão": "1", "Açúcar": "0", "Cachaça": "30"})
+
+        def agora():
+            return {i["nome"]: i["quantidade"] for i in self.j.estoque.itens() if i["nome"] in entradas}
+        campo["Cachaça"].setProperty("text", "31")  # mais do que tem: avisa e não tira nada
+        self.j.por_nome("botaoConfirmarFiz").clicked.emit()
+        self.j.processar()
+        self.assertIn("só tem 30 ml", fiz.property("mensagem"))
+        self.assertEqual(agora(), {"Limão": 4, "Açúcar": 1, "Cachaça": 30})
+        campo["Cachaça"].setProperty("text", "20")
+        campo["Açúcar"].setProperty("text", "25")
+        self.j.por_nome("botaoConfirmarFiz").clicked.emit()
+        self.j.processar()
+        self.assertEqual(agora(), {"Limão": 3, "Açúcar": 0.975, "Cachaça": 10})
+        self.assertEqual(modal.property("modo"), "detalhe")
+        d = self.j.objeto("DetalheReceita")
+        self.assertEqual(d.property("mensagem"), "Feito! 3 itens saíram do estoque.")
+        self.assertEqual(self._v(d.property("disp"))["ingredientes"][2]["texto"], "tem 10 de 60 ml")  # já se atualizou
+        # abrir de novo começa do plano novo, sem sobra do que foi digitado antes
+        self.j.por_nome("botaoFiz").clicked.emit()
+        self.j.processar()
+        novo = [o for o in self.j.todos_itens() if o.objectName() == f"campoSai_{entradas['Cachaça']['id']}"][0]
+        self.assertEqual(novo.property("text"), "10")
+        modal.close()
+        self.j.processar()
+        self.assertEqual(self.j.avisos_qml, [])
+
     def test_livro_tenho_sempre_e_pode_usar(self):
         from PySide6.QtCore import QMetaObject, Q_ARG
         livro = self.j.objeto("ModalLivro")

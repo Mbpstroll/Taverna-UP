@@ -1,6 +1,10 @@
 # Changelog
 
-## Ainda sem versão
+## v0.3.3 (2026-12-27): fiz essa receita
+- "Fiz essa receita", na receita aberta: mostra o que sai de cada entrada do estoque (local, validade e quanto tem), dá pra ajustar, e só tira quando você confirma. Sai primeiro o que vence antes, só da geladeira e da despensa. Se algo não der, avisa e não tira nada
+- "A gosto" e medidas que não convertem (colher x kg) vêm com 0, pra você digitar em g, ml ou na unidade do item. "Tenho sempre" não mexe no estoque. Item ligado ("Pode usar no lugar") sai do item ligado
+- Quantidades aparecem com até 3 casas (0,955 L). Antes arredondava pra 2, e editar o item gravava o número arredondado
+- Correção: dois ingredientes ligados ao mesmo item não contam mais o mesmo estoque em dobro no "dá pra fazer"
 - Correção: o aviso de item salvo (ex: "Vodka atualizado.") empurrava o "+ Guardar item novo" pra fora da janela. Agora ele aparece flutuando no rodapé e some sozinho
 
 ## v0.3.2 (2026-12-13): botões que piscavam

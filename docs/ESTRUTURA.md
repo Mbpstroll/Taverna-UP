@@ -47,13 +47,14 @@ Leia isto antes de mexer no código. Serve pra achar o arquivo certo sem abrir o
 | `remedios/arquivo.py` | Grava e lê `assets/remedios/catalogo.db` (catálogo só de leitura, separado do banco do Miguel; troca inteiro ao atualizar) |
 | `compras/repositorio.py` | Classe `Compras` (B-02): "sempre ter em casa" (mínimo no item da lista central), quanto tem em casa (soma os locais; vencido e alforje não contam), lista de compras (abaixo do mínimo entra sozinho, calculado na hora; à mão fica na tabela `compras` e sai com "Comprei" ou ao guardar no estoque) |
 | `cozinha/disponivel.py` | Etapa 3, classe `Disponibilidade`: estado de cada ingrediente (tem, confira, pouco, falta) e da receita (dá pra fazer / falta N); lê o estoque (geladeira e despensa, > 0, não vencido) uma vez e calcula todas as receitas juntas; reserva por item (mesmo item duas vezes ou via item ligado não conta em dobro); `que_faltam` pra lista de compras |
+| `cozinha/fazer.py` | Etapa 3, classe `Fazer` ("Fiz essa receita"): `plano` (o que sai de cada entrada, a partir da reserva do `disponivel.py`, o que vence antes primeiro) e `aplicar` (confere com o estoque de agora e grava tudo ou nada; entrada zerada fica com 0) |
 | `cozinha/unidades.py` + `cozinha/constantes.py` | Unidade da receita pronta pra comparar ("un (só o suco)" e vazia = un; pitada, pingo, pra decorar, completar = a gosto); `LOCAIS_RECEITA` |
 | `compras/listas.py` | Classe `Listas`: listas de compras salvas. "Faltando em casa" (fixa: automáticos do mínimo + à mão; comprar tira) e listas com nome (Comprei guarda e risca; desfazer só tira do estoque se a entrada está igual; último item: histórico, ou apagada se nada foi comprado); histórico, "Usar de novo", "Mandar pra lista", última escolhida (meta). Também `tirar_da_lista` (só fixa), `juntar_itens`, `em_lista_aberta` |
 | `compras/medidas.py` | Soma na unidade do mínimo: converte só g/kg e ml/L; unidades diferentes (un x caixa) não se somam |
 | `alforjes/repositorio.py` | Classe `Alforjes` (B-21): kits de viagem; colocar tira da botica, devolver/desmontar põe de volta do jeito que saiu; aviso de "vence antes da volta" e pendências pro quadro |
 | `ponte/compras.py` | Exposto pro QML como `compras` (mínimo do "sempre ter em casa"). Muda quando o estoque ou o livro mudam |
 | `ponte/listas.py` | Exposto pro QML como `listas`. Recebe de estoque, livro, compras e cozinha; o Comprei/desfazer avisam o estoque por `estoqueMudou` (num sentido só). `estadoCenario` faz a cesta pulsar |
-| `ponte/cozinha.py` | Exposto pro QML como `cozinha`: `detalhe` da receita, `porNaLista`. Sinal `mudou` (recebe de estoque, receitas e livro, nunca devolve) e `comprasMudou` (ligado ao `compras.dadosMudaram`, num sentido só) |
+| `ponte/cozinha.py` | Exposto pro QML como `cozinha`: `detalhe` da receita, `porNaLista`, `planoFiz`, `confirmarFiz`. Sinal `mudou` (recebe de estoque, receitas e livro, nunca devolve), `comprasMudou` (ligado ao `listas.dadosMudaram`) e `estoqueMudou` (ligado ao `estoque.dadosMudaram`), os dois num sentido só |
 | `ponte/alforjes.py` | Exposto pro QML como `alforjes`. Quando muda, avisa o estoque (a botica mudou) |
 | `avisos.py` | Notificação ao ligar o PC (`main.py --avisar`) |
 | `util/texto.py` | `sem_acento` |
@@ -85,9 +86,10 @@ Leia isto antes de mexer no código. Serve pra achar o arquivo certo sem abrir o
 | `receitas/EscolherLista.qml` | "Pôr o que falta na lista": menu com as listas abertas (a última escolhida com ✓) e "+ Nova lista: <receita>" |
 | `busca/BuscaRapida.qml` | Ctrl+K (B-04): busca no estoque todo; Enter abre o local filtrado pelo nome, com o item piscando |
 | `alforjes/` | Aba "Alforjes" da botica: PainelAlforjes (lista e montar novo) e DetalheKit (o que está dentro e pegar da botica) |
-| `receitas/ModalReceitas.qml` | Livro do barman/cozinheiro; troca entre as 5 telas abaixo |
+| `receitas/ModalReceitas.qml` | Livro do barman/cozinheiro; troca entre as 6 telas abaixo |
 | `receitas/PainelLista.qml` + `CartaoReceita.qml` | Busca, categorias, "✓ Dá pra fazer", favoritas e os cartões (selo "dá pra fazer" / "falta N" na foto); atualiza com `cozinha.mudou` e a cada 5 minutos |
-| `receitas/DetalheReceita.qml` + `BlocoIngrediente.qml` | Receita aberta: nome e foto à esquerda, ingredientes em grade à direita (foto ou inicial, marca ✓ ? ! ✕ e o texto do estado), faixa "dá pra fazer / falta N" com "Pôr o que falta na lista", preparo embaixo |
+| `receitas/DetalheReceita.qml` + `BlocoIngrediente.qml` | Receita aberta: nome e foto à esquerda, ingredientes em grade à direita (foto ou inicial, marca ✓ ? ! ✕ e o texto do estado), faixa "dá pra fazer / falta N" com "Pôr o que falta na lista" e "Fiz essa receita", preparo embaixo |
+| `receitas/FizReceita.qml` | "Fiz essa receita": um bloco por item do estoque, com um campo por entrada; Confirmar tira do estoque e volta pra receita |
 | `receitas/EditorReceita.qml` + `EscolherCategorias.qml` | Criar/editar (foto, até 3 categorias com "+ Nova categoria", ingredientes, preparo) |
 | `receitas/IngredientesEditor.qml` + `BlocoEditarIngrediente.qml` + `LinhaIngrediente.qml` + `CampoUnidade.qml` | Ingredientes do editor em ▦ blocos (padrão) ou ☰ lista, escolha guardada (Settings "receitas"); autocompletar da lista central; foto do item no bloco (`itens.fotoDoNome`) |
 | `receitas/GerenciarCategorias.qml` + `LinhaCategoria.qml` | Botão "✎ Categorias" da lista: criar, renomear e apagar categorias (B-27) |
@@ -117,5 +119,5 @@ Texto vindo da internet é sempre mostrado com `textFormat: Text.PlainText`.
 
 ## Onde entra cada etapa
 - **Etapa 2 (receitas):** feita na v0.2.0
-- **Etapa 3 (estoque x receitas):** especificação no projeto (claude/especificacao-etapa-3.md). v0.3.0 = `taverna/cozinha/` (dá pra fazer / falta); v0.3.1 = "Fiz essa receita" (`cozinha/fazer.py`); v0.3.2 = "vence logo" (`cozinha/vence_logo.py`)
+- **Etapa 3 (estoque x receitas):** especificação no projeto (claude/especificacao-etapa-3.md). v0.3.0 = `taverna/cozinha/` (dá pra fazer / falta); v0.3.3 = "Fiz essa receita" (`cozinha/fazer.py`); v0.3.4 = "vence logo" (`cozinha/vence_logo.py`)
 - **Etapa 4 (lista de compras):** listas salvas já existem (`taverna/compras/listas.py`, `qml/listas/`, plano em claude/plano-listas-de-compras.md)

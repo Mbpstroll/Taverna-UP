@@ -61,6 +61,7 @@ A tela principal é a taverna vista de cima, com câmera fixa. Passar o mouse ac
 - Renomear guarda o nome antigo, pra não criar duplicata depois
 - Juntar dois itens escolhendo nome e foto que ficam; apagar só item sem uso
 - "Sempre ter em casa": mínimo de cada item, que alimenta a lista de compras
+- "Fiz essa receita" tira os ingredientes do estoque depois de você conferir (primeiro o que vence antes)
 - Nas receitas: "Tenho sempre, não precisa cadastrar" (água, gelo, sal) e "Pode usar no lugar" (Suco de limão pode usar Limão)
 
 ## Instalar
@@ -115,7 +116,7 @@ O resto do app (modais e banco) não depende da arte, então dá pra trocar a im
 
 ## Próximos passos
 
-- Etapa 3 (em andamento): "dá pra fazer" e "falta" já entraram na v0.3.0; faltam "Fiz essa receita" (tirar os ingredientes do estoque) e "vence logo, usa numa dessas"
+- Etapa 3 (em andamento): "dá pra fazer" e "falta" e "Fiz essa receita" já entraram; falta "vence logo, usa numa dessas"
 - Etapa 4: o resto da lista de compras (a versão simples já existe), vídeos de tutorial salvos localmente e empacotamento em AppImage
 - Depois: cenário 3D animado no mesmo ângulo de câmera
 

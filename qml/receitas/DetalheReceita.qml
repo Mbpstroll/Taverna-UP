@@ -16,6 +16,7 @@ ColumnLayout {
 
     signal voltar()
     signal editar(int receitaId)
+    signal fiz(int receitaId)
 
     spacing: 14
 
@@ -41,13 +42,13 @@ ColumnLayout {
         function onMudou() { if (d.visible && d.r.id) d.disp = cozinha.detalhe(d.r.id) }
     }
     Timer { id: timerMensagem; interval: 3500; onTriggered: d.mensagem = "" }
+    function avisar(texto) { mensagem = texto; timerMensagem.restart() }
     // escolhe a lista (a última escolhida vem marcada) e põe o que falta nela
     function porNaLista(listaId, nomeLista) {
         const n = cozinha.porNaLista(d.r.id, listaId)
         if (n < 0) return
-        d.mensagem = n === 0 ? "O que falta já estava em \"" + nomeLista + "\"."
-                   : (n === 1 ? "1 item em \"" : n + " itens em \"") + nomeLista + "\"."
-        timerMensagem.restart()
+        avisar(n === 0 ? "O que falta já estava em \"" + nomeLista + "\"."
+               : (n === 1 ? "1 item em \"" : n + " itens em \"") + nomeLista + "\".")
     }
     EscolherLista {
         id: escolherLista
@@ -179,6 +180,12 @@ ColumnLayout {
                                 tipo: "suave"
                                 compacto: true
                                 onClicked: escolherLista.abrirEm(this)
+                            }
+                            Botao {
+                                objectName: "botaoFiz"
+                                texto: "Fiz essa receita"
+                                compacto: true
+                                onClicked: d.fiz(d.r.id)
                             }
                         }
                     }

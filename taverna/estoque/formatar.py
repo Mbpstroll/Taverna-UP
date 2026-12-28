@@ -3,10 +3,10 @@ from .constantes import PLURAIS
 
 
 def numero(valor):
-    """2.0 -> '2', 2.5 -> '2,5'"""
+    """2.0 -> '2', 2.5 -> '2,5', 0.955 -> '0,955' (3 casas: 1 ml de um item em L não some)"""
     if abs(valor - round(valor)) < 1e-9:
         return str(int(round(valor)))
-    return f"{valor:.2f}".rstrip("0").rstrip(".").replace(".", ",")
+    return f"{valor:.3f}".rstrip("0").rstrip(".").replace(".", ",")
 
 
 def unidade(valor, unidade):

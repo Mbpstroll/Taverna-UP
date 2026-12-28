@@ -22,7 +22,7 @@ from taverna.itens import Catalogo  # noqa: E402
 from taverna.alforjes import Alforjes  # noqa: E402
 from taverna.compras import Compras  # noqa: E402
 from taverna.compras.listas import Listas  # noqa: E402
-from taverna.cozinha import Disponibilidade  # noqa: E402
+from taverna.cozinha import Disponibilidade, Fazer  # noqa: E402
 from taverna.ponte import PonteAlforjes, PonteCompras, PonteCozinha, PonteEstoque, PonteListas, PonteFormato, PonteItens, PonteReceitas  # noqa: E402
 from taverna.receitas import Receitas  # noqa: E402
 from taverna.receitas.importar import Importador  # noqa: E402
@@ -79,7 +79,7 @@ class Janela:
             self._receitas_exemplo()
         self.pontes = (PonteEstoque(self.estoque), PonteFormato(), PonteReceitas(self.receitas, self.importador, self.disponibilidade),
                        PonteItens(self.catalogo, self.remedios), PonteAlforjes(Alforjes(self.banco)),
-                       PonteCompras(self.compras), PonteCozinha(self.disponibilidade, self.listas),
+                       PonteCompras(self.compras), PonteCozinha(self.disponibilidade, self.listas, Fazer(self.banco, self.disponibilidade)),
                        PonteListas(self.listas, self.estoque))
         self.pontes[3].dadosMudaram.connect(self.pontes[0].dadosMudaram)
         self.pontes[3].dadosMudaram.connect(self.pontes[2].dadosMudaram)
@@ -92,6 +92,7 @@ class Janela:
             origem.dadosMudaram.connect(self.pontes[7].dadosMudaram)
         self.pontes[7].estoqueMudou.connect(self.pontes[0].dadosMudaram)
         self.pontes[6].comprasMudou.connect(self.pontes[7].dadosMudaram)
+        self.pontes[6].estoqueMudou.connect(self.pontes[0].dadosMudaram)
         self.avisos_qml = []
         self.engine = QQmlApplicationEngine()
         self.engine.warnings.connect(lambda ws: self.avisos_qml.extend(w.toString() for w in ws))

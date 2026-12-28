@@ -31,7 +31,7 @@ def abrir_app():
     from taverna.itens import Catalogo
     from taverna.alforjes import Alforjes
     from taverna.compras import Compras
-    from taverna.cozinha import Disponibilidade
+    from taverna.cozinha import Disponibilidade, Fazer
     from taverna.compras.listas import Listas
     from taverna.ponte import PonteAlforjes, PonteCompras, PonteCozinha, PonteEstoque, PonteListas, PonteFormato, PonteItens, PonteReceitas
     from taverna.receitas import Receitas
@@ -77,10 +77,11 @@ def abrir_app():
     for origem in (ponte_estoque, ponte_itens, ponte_compras):
         origem.dadosMudaram.connect(ponte_listas.dadosMudaram)
     ponte_listas.estoqueMudou.connect(ponte_estoque.dadosMudaram)
-    ponte_cozinha = PonteCozinha(disponibilidade, listas)
+    ponte_cozinha = PonteCozinha(disponibilidade, listas, Fazer(banco, disponibilidade))
     for origem in (ponte_estoque, ponte_receitas, ponte_itens):
         origem.dadosMudaram.connect(ponte_cozinha.mudou)
     ponte_cozinha.comprasMudou.connect(ponte_listas.dadosMudaram)
+    ponte_cozinha.estoqueMudou.connect(ponte_estoque.dadosMudaram)
 
     engine = QQmlApplicationEngine()
     ctx = engine.rootContext()

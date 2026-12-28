@@ -106,6 +106,8 @@ class TestFormatar(unittest.TestCase):
     def test_numero(self):
         self.assertEqual(formatar.numero(2.0), "2")
         self.assertEqual(formatar.numero(2.5), "2,5")
+        self.assertEqual(formatar.numero(0.955), "0,955")  # editar o item não pode arredondar 5 ml
+        self.assertEqual(formatar.numero(-1e-12), "0")
 
     def test_quantidade(self):
         self.assertEqual(formatar.quantidade(6, "lata"), "6 latas")
